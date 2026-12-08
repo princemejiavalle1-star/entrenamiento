@@ -751,12 +751,18 @@ const cfg={};["apiKey","authDomain","projectId","storageBucket","messagingSender
 const V="13.4.0",ld=s=>new Promise((ok,ko)=>{const x=document.createElement("script");x.src="https://www.gstatic.com/firebasejs/"+V+"/"+s;x.onload=ok;x.onerror=ko;document.head.appendChild(x)});
 try{await ld("firebase-app-compat.js");await ld("firebase-auth-compat.js");await ld("firebase-firestore-compat.js")}catch(e){FB.err="Sin internet: la cuenta se conectará cuando vuelva la conexión.";FB.on=true;ui();return}
 firebase.initializeApp(cfg);FB.auth=firebase.auth();FB.db=firebase.firestore();FB.on=true;try{FB.db.enablePersistence&&FB.db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
-FB.auth.getRedirectResult().catch(e=>{FB.err=fbMsg(e);ui()});
+gBack();
 FB.auth.onAuthStateChanged(async u=>{FB.user=u;FB.busy=false;if(!u){DBC=null;cst="Guardado en este iPhone";ui();render();return}
 cst="Conectando…";ui();try{await pull(FB.db.collection("users").doc(u.uid).collection("data"));cst="Sincronizado a las "+nowS();toast("Tus datos están en tu cuenta")}catch(e){cst="No se pudo conectar ("+(e&&e.code||"error")+")"}ui()});ui()}
 const fbMsg=e=>{const c=e&&e.code||"";return /popup-closed|cancelled/.test(c)?"Cerraste la ventana de Google antes de terminar.":/network/.test(c)?"Sin conexión. Prueba de nuevo con internet.":/unauthorized-domain/.test(c)?"Este sitio aún no está autorizado en Firebase.":"No se pudo entrar ("+(c||"error")+"). Prueba de nuevo."};
-async function fbIn(){if(!FB.auth)return;FB.busy=true;FB.err="";ui();render();const pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:"select_account"});
-try{await FB.auth.signInWithPopup(pr)}catch(e){const c=e&&e.code||"";if(/popup-blocked|operation-not-supported/.test(c)){try{await FB.auth.signInWithRedirect(pr);return}catch(x){e=x}}FB.busy=false;FB.err=fbMsg(e);render()}}
+const GCID="1031693585089-8s3ktdf7tbo6gbhqdtcn7j9nglfkascn.apps.googleusercontent.com",gRu=()=>location.origin+location.pathname.replace(/index\.html$/,"");
+function fbIn(){if(!FB.auth)return;FB.busy=true;FB.err="";render();const a=new Uint8Array(16);crypto.getRandomValues(a);const n=[...a].map(x=>x.toString(16).padStart(2,"0")).join("");try{localStorage.setItem("gnonce",n)}catch(e){}
+location.href="https://accounts.google.com/o/oauth2/v2/auth?"+new URLSearchParams({client_id:GCID,redirect_uri:gRu(),response_type:"id_token",scope:"openid email profile",nonce:n,prompt:"select_account"}).toString()}
+async function gBack(){const q=new URLSearchParams(location.hash.slice(1));if(!q.get("id_token")&&!q.get("error"))return;history.replaceState(null,"",location.pathname);
+if(q.get("error")){FB.err=q.get("error")==="access_denied"?"Cancelaste el inicio de sesión.":"Google no dejó entrar ("+q.get("error")+").";render();return}
+const t=q.get("id_token");let ok=false;try{const b=t.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");const pl=JSON.parse(decodeURIComponent(escape(atob(b+"===".slice((b.length+3)%4)))));ok=pl.nonce&&pl.nonce===localStorage.getItem("gnonce")}catch(e){}
+try{localStorage.removeItem("gnonce")}catch(e){}if(!ok){FB.err="No se pudo comprobar el inicio de sesión. Prueba de nuevo.";render();return}
+FB.busy=true;render();try{await FB.auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(t))}catch(e){FB.busy=false;FB.err=fbMsg(e);render()}}
 async function fbOut(){if(!FB.auth)return;try{clearTimeout(syncT);await push()}catch(e){}try{await FB.auth.signOut()}catch(e){}DBC=null;lastDocs={};S=mk();rg();mig();try{localStorage.setItem("tl3sync","0");localStorage.setItem("tl3dirty","0");localStorage.setItem("tl3",JSON.stringify(S))}catch(e){}cst="Guardado en este iPhone";render();toast("Saliste de tu cuenta. Tus datos siguen en la nube.")}
 fbBoot();
 if(LOCAL&&"serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
