@@ -225,7 +225,7 @@ small{font-size:14px}nav button{font-size:11px}
 <div class="card"><b>Guardar una copia</b><small style="margin:4px 0 0">«Guardar archivo» te deja elegir dónde guardarla (por ejemplo en Archivos o iCloud Drive). «Copiar» la deja en el portapapeles para pegarla en Notas.</small>
 <div class="pr"><button class="btn s" id="bks">Guardar archivo</button><button class="btn s" id="bkc">Copiar</button></div>
 <b style="display:block;margin-top:16px">Restaurar una copia</b><small style="margin:4px 0 0">Elige el archivo de copia, o pega el texto abajo y toca «Restaurar texto». Reemplaza los datos de la app por los de la copia.</small>
-<div class="pr"><button class="btn s" id="bkf">Elegir archivo</button></div><input type="file" id="bkfi" accept=".json,.txt,application/json,text/plain" style="display:none">
+<div class="pr"><button class="btn s" id="bkp">Pegar copia</button><button class="btn s" id="bkf">Elegir archivo</button></div><input type="file" id="bkfi" accept=".json,.txt,application/json,text/plain" style="display:none">
 <textarea id="bk" rows="3" style="margin-top:8px" placeholder="Pega aquí el texto de tu copia"></textarea>
 <div class="pr"><button class="btn s" id="im">Restaurar texto</button><button class="btn s" id="ex1">Mostrar copia como texto</button><button class="btn s" id="rbk">Ver copia previa a la actualización</button></div></div>
 </section>
@@ -261,7 +261,7 @@ let lastPull=0,DBC=null,lastDocs={},syncT=null,pushing=false,again=false,cst="Si
 const LOCAL=!(window.claude&&window.claude.use);if(LOCAL)cst="Guardado en este iPhone";
 const bkAge=()=>{let t=0;try{t=+localStorage.getItem("tl3lastbk")||0}catch(e){}return t?Math.floor((Date.now()-t)/864e5):null};
 const ui=()=>{const e=document.getElementById("cls");if(e)e.textContent=cst;const bl=document.getElementById("bkl");if(bl){const g=bkAge();bl.textContent=g==null?"Aún no guardaste ninguna copia.":"Última copia: "+(g===0?"hoy":g===1?"ayer":"hace "+g+" días")+"."}const d=document.getElementById("cdot");if(d){if(LOCAL){d.innerHTML=`<i class="dt" style="background:var(--ok)"></i>En este iPhone`;return}const on=/^(Sincronizado|Conectado)/.test(cst),cn=/Conectando/.test(cst);d.innerHTML=`<i class="dt" style="background:var(--${on?"ok":cn?"wa":"mu"})"></i>${on?"Nube conectada":cn?"Conectando":"Sin nube"}`}};
-function bkNote(){if(!LOCAL||!S.log.length)return"";const g=bkAge();if(g!=null&&g<7)return"";return `<div class="card" style="margin-top:10px;border-left:5px solid var(--wa)"><small style="color:var(--fg)">${g==null?"Aún no guardaste una copia de tus datos.":"Tu última copia es de hace "+g+" días."} Guárdala por si cambias de teléfono o borras la app.</small><button class="btn s" onclick="bkSave()">Guardar copia ahora</button></div>`}
+function bkNote(){if(LOCAL&&!S.log.length)return `<div class="card" style="margin-top:10px;border:2px solid var(--ac)"><b>¿Vienes de la app de Claude?</b><small style="margin-top:4px;color:var(--fg)">Allí ve a Bloques → Copia de seguridad y toca «Copiar todo». Vuelve aquí y toca «Pegar mis datos».</small><button class="btn" style="width:100%" onclick="bkPaste()">Pegar mis datos</button><button class="btn s" onclick="$('bkfi').click()">Usar un archivo de copia</button></div>`;if(!LOCAL||!S.log.length)return"";const g=bkAge();if(g!=null&&g<7)return"";return `<div class="card" style="margin-top:10px;border-left:5px solid var(--wa)"><small style="color:var(--fg)">${g==null?"Aún no guardaste una copia de tus datos.":"Tu última copia es de hace "+g+" días."} Guárdala por si cambias de teléfono o borras la app.</small><button class="btn s" onclick="bkSave()">Guardar copia ahora</button></div>`}
 const nowS=()=>new Date().toLocaleTimeString("es",{hour:"2-digit",minute:"2-digit"});
 function splitDocs(){const d={cfg:{cfg:S.cfg,g:S.g,pw:S.pw,L:S.L,blk:S.blk,dl:S.dl,hide:S.hide,rt:S.rt,lim:S.lim,cg:S.cg,phh:S.phh,tomb:S.tomb,xd:S.xd,uc:S.uc,pal:S.pal,rest:S.rest,rto:S.rto,ord:S.ord,ver:VER},bd:{list:S.bd},ck2:{list:S.ck2}},m={};
 S.log.forEach(x=>{const k=x.d.slice(0,7);(m[k]=m[k]||[]).push(x)});Object.keys(lastDocs).forEach(k=>{if(k.slice(0,4)==="log-"&&!m[k.slice(4)])m[k.slice(4)]=[]});
@@ -703,6 +703,8 @@ try{const u=URL.createObjectURL(new Blob([txt],{type:"application/json"})),a=doc
 $("bks").onclick=bkSave;
 $("bkc").onclick=async()=>{try{await navigator.clipboard.writeText(bkTxt());bkDone();toast("Copia en el portapapeles. Pégala en Notas.")}catch(e){$("bk").value=bkTxt();toast("Selecciona el texto de abajo y cópialo")}};
 $("bkf").onclick=()=>$("bkfi").click();
+async function bkPaste(){let t="";try{t=await navigator.clipboard.readText()}catch(e){}if(!t){tab="blq";render();setTimeout(()=>{const e=$("bk");e.scrollIntoView({behavior:"smooth",block:"center"});e.focus()},80);toast("Mantén pulsado el cuadro, toca «Pegar» y luego «Restaurar texto»");return}$("bk").value=t;$("im").onclick()}
+$("bkp").onclick=bkPaste;
 $("bkfi").onchange=()=>{const f=$("bkfi").files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$("bk").value=String(r.result||"");$("im").onclick();$("bkfi").value=""};r.readAsText(f)};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 $("ex1").onclick=()=>{$("bk").value=JSON.stringify(S)};
