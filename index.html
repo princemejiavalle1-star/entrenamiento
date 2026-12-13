@@ -477,13 +477,14 @@ return Object.values(m).map(a=>{a.sort((p,q)=>p.d<q.d?-1:p.d>q.d?1:p.id-q.id);co
 return{st:l.flatMap(x=>Array.from({length:x.sets||1},()=>({kg:x.kg,reps:x.reps,rpe:x.rpe,sd:x.sd||"",bw:x.bw,ad:x.ad}))),n:z.ex,g:z.g,s:l.reduce((t,x)=>t+sn(x),0),r:z.reps,kg:mx(l),rpe:z.rpe,d:ld,pkg:pl.length?mx(pl):null,id:z.id,f:a[0].id}}).filter(e=>!(S.hide[i+"|"+e.n.toLowerCase()]>e.id)).sort((p,q)=>{const O=(S.ord&&S.ord[i])||[],a=O.indexOf(p.n.toLowerCase()),b=O.indexOf(q.n.toLowerCase());return a>=0&&b>=0?a-b:a>=0?-1:b>=0?1:p.f-q.f})}
 let RTC=[[],[],[],[],[],[],[]];
 // Metas por día (S.rx): ejercicios añadidos a la rutina con series, reps, kg y RPE de hipertrofia.
-function rxMig(){if(!S.rx||typeof S.rx!=="object"||Array.isArray(S.rx))S.rx={};if(!S.mv||typeof S.mv!=="object")S.mv={};if(S.mv.sqdl1)return;S.mv.sqdl1=1;const t=Date.now();S.hide=S.hide||{};
-S.hide["0|sentadilla búlgara"]=t;S.hide["0|peso muerto rumano"]=t;S.hide["4|peso muerto rumano"]=t;
-S.rx[0]=[{n:"Sentadilla libre",g:"Cuádriceps",t:"3×6-8 · 115-120 kg · RPE 7-8"},{n:"Peso muerto sumo",g:"Glúteos",t:"2×6-8 · 130-140 kg · RPE 7 (ligero)"},{n:"Curl femoral acostado",g:"Isquios",t:"3×10-12 · RPE 8"},{n:"Abductor en máquina",g:"Glúteos",t:"2×12-15 · RPE 8"}];
-S.rx[2]=[{n:"Peso muerto rumano",g:"Isquios",t:"4×8-12 · RPE 7-8"}];
-S.rx[4]=[{n:"Peso muerto sumo",g:"Glúteos",t:"3×6-8 · 145-150 kg · RPE 7-8"},{n:"Sentadilla libre",g:"Cuádriceps",t:"2×8-10 · 105-110 kg · RPE 7 (ligera)"},{n:"Sentadilla búlgara",g:"Cuádriceps",t:"3×8-12 · RPE 8"},{n:"Prensa de piernas",g:"Cuádriceps",t:"2×10-12 · RPE 8"},{n:"Curl femoral sentado",g:"Isquios",t:"3×10-12 · RPE 8"},{n:"Abductor en máquina",g:"Glúteos",t:"2×12-15 · RPE 8"},{n:"Aductor en máquina",g:"Aductor",t:"2×10-12 · RPE 8"}];
-S.ord=S.ord||{};S.ord[0]=["sentadilla libre","peso muerto sumo","hip thrust","prensa de piernas","extensión de cuádriceps","curl femoral acostado","abductor en máquina"];
-S.ord[4]=["peso muerto sumo","sentadilla libre","sentadilla búlgara","prensa de piernas","hip thrust","curl femoral sentado","abductor en máquina","aductor en máquina"]}
+function rxMig(){if(!S.rx||typeof S.rx!=="object"||Array.isArray(S.rx))S.rx={};if(!S.mv||typeof S.mv!=="object")S.mv={};if(S.mv.sqdl2)return;S.mv.sqdl1=S.mv.sqdl2=1;const t=Date.now();S.hide=S.hide||{};
+// Lunes: sentadilla pesada + rumano. Miércoles: sumo pesado (sin rumano). Viernes: sentadilla y sumo ligeros + búlgara.
+delete S.hide["0|peso muerto rumano"];S.hide["0|sentadilla búlgara"]=S.hide["0|sentadilla búlgara"]||t;S.hide["4|peso muerto rumano"]=S.hide["4|peso muerto rumano"]||t;S.hide["2|peso muerto rumano"]=t;
+S.rx={0:[{n:"Sentadilla libre",g:"Cuádriceps",t:"3×6-8 · 115-120 kg · RPE 7-8"},{n:"Peso muerto rumano",g:"Isquios",t:"3×8-12 · RPE 7-8"},{n:"Curl femoral acostado",g:"Isquios",t:"3×10-12 · RPE 8"},{n:"Abductor en máquina",g:"Glúteos",t:"2×12-15 · RPE 8"}],
+2:[{n:"Peso muerto sumo",g:"Glúteos",t:"3×6-8 · 145-150 kg · RPE 7-8"}],
+4:[{n:"Sentadilla libre",g:"Cuádriceps",t:"2×8-10 · 105-110 kg · RPE 7 (ligera)"},{n:"Sentadilla búlgara",g:"Cuádriceps",t:"3×8-12 · RPE 8"},{n:"Peso muerto sumo",g:"Glúteos",t:"2×6-8 · 130-140 kg · RPE 7 (ligero)"},{n:"Prensa de piernas",g:"Cuádriceps",t:"2×10-12 · RPE 8"},{n:"Curl femoral sentado",g:"Isquios",t:"3×10-12 · RPE 8"},{n:"Abductor en máquina",g:"Glúteos",t:"2×12-15 · RPE 8"},{n:"Aductor en máquina",g:"Aductor",t:"2×10-12 · RPE 8"}]};
+S.ord=S.ord||{};S.ord[0]=["sentadilla libre","peso muerto rumano","hip thrust","prensa de piernas","extensión de cuádriceps","curl femoral acostado","abductor en máquina"];S.ord[2]=["peso muerto sumo"];
+S.ord[4]=["sentadilla libre","sentadilla búlgara","peso muerto sumo","prensa de piernas","hip thrust","curl femoral sentado","abductor en máquina","aductor en máquina"]}
 function rxOf(i,n){const L=(S.rx&&S.rx[i])||[],k=String(n).toLowerCase();return L.find(x=>x.n.toLowerCase()===k)||null}
 const rxSets=x=>{const m=/^(\d+)×/.exec(x.t||"");return m?+m[1]:0};
 function rxNew(i){const L=(S.rx&&S.rx[i])||[],ix=(RTC[i]||[]).map(e=>e.n.toLowerCase()),o=(S.ord&&S.ord[i])||[];return L.filter(x=>ix.indexOf(x.n.toLowerCase())<0).sort((a,b)=>o.indexOf(a.n.toLowerCase())-o.indexOf(b.n.toLowerCase()))}
