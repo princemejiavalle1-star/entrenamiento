@@ -116,6 +116,12 @@ small{font-size:14px}nav button{font-size:11px}
 .exr{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--bd)}.exr:last-child{border:0}.exr .pill{flex:none;margin-top:2px}.exr .nx{font-weight:800;color:var(--fg);font-size:15px;margin-top:2px}.exr details summary{padding:6px 0;font-size:13px}
 .sr.ne input,.sr.ne select{border-color:var(--wa);border-width:2px}.wbox{margin-top:8px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--wa) 12%,var(--card));border-left:4px solid var(--wa);font-size:14px;color:var(--fg)}.wbox small{color:var(--fg)}
 .ord{margin-top:10px;padding:12px;border-radius:14px;background:var(--soft)}.ord ol{margin:6px 0 0;padding-left:22px}.ord li{margin:4px 0}.ord li small{display:block}
+.fzb{display:grid;grid-template-columns:repeat(11,1fr);gap:4px;margin-top:4px}.fzb button{height:26px;border:0;border-radius:7px;opacity:.38;cursor:pointer;padding:0}.fzb button.sel{opacity:1;outline:2px solid var(--fg);outline-offset:1px}.fzb button.now:not(.sel){opacity:.7}
+.fzs{display:grid;grid-template-columns:64px 1fr 48px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--bd)}.fzs:last-of-type{border:0}.fzs>span{font-size:13px;color:var(--mut);font-weight:700}
+.fzs.ed{grid-template-columns:64px 1fr 1fr 1fr 48px}.fzs.ed input{padding:8px 4px;text-align:center}
+.fzv{border:0;background:none;text-align:left;font:inherit;color:var(--fg);padding:8px 0;cursor:pointer;min-height:44px}.fzv small{display:inline;color:var(--mut)}
+.fzc{width:48px;height:44px;border-radius:12px;border:2px solid var(--bd);background:var(--bg);color:var(--mu);font:800 20px Nunito,sans-serif;cursor:pointer}.fzc.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.fzs.ok .fzv b{color:var(--ok)}
 </style></head><body><main>
 <div class="hero" id="hd"></div>
 <nav id="nav"><button data-t="reg"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>Registrar</span></button><button data-t="sem"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg><span>Semana</span></button><button data-t="rut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9v6M6.5 7v10M17.5 7v10M20.5 9v6M6.5 12h11"/></svg><span>Rutina</span></button><button data-t="fue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12h19M5 8v8M8 6v12M16 6v12M19 8v8"/></svg><span>Fuerza</span></button><button data-t="his"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Historial</span></button><button data-t="cue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg><span>Progreso</span></button><button data-t="blq"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 4-8 4-8-4 8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/></svg><span>Bloques</span></button></nav>
@@ -341,47 +347,49 @@ if(di===4)["sq","bp"].forEach(k=>out.push({n:fzNm(k),k,v:"comp",cue:"Activación
 if(di===5)["sq","bp","dl"].forEach(k=>out.push({n:fzNm(k),k,v:"meet",cue:"Primer intento seguro (lo harías por 3), segundo firme, tercero según cómo salió el segundo.",st:[[1,1,fr25(fzMx(k)*.91),"Intento 1"],[1,1,fr25(fzMx(k)*.96),"Intento 2"],[1,1,fr25(fzMx(k)*1.01),"Intento 3"]]}));return out}
 if(di===0)out.push(cmp("sq"));if(di===1)out.push(cmp("bp"));if(di===2)out.push(cmp("dl"));if(di===4){const a=vr("sq"),b=vr("dl");a&&out.push(a);b&&out.push(b)}if(di===5){const a=vr("bp");a&&out.push(a)}return out}
 const fzTxt=s=>`${s[0]}×${s[1]} · ${s[2]} kg · ${/Intento/.test(s[3])?s[3]:"RPE "+s[3]}${s[4]?" (single pesado)":""}`;
-let fzW=null,fzD=null,fzOpen={};
+let fzW=null,fzD=null,fzV="hoy",fzEd={},fzI={};
 const fzE1=x=>x.reps>10||!(x.kg>0)?null:x.kg*(1+(x.reps+Math.max(0,10-(x.rpe||10)))/30);
-function rFz(){const el=$("fue");if(!el)return;const wn=fzWk(today);if(fzW==null){fzW=Math.min(10,wn);const di=(D(today).getDay()+6)%7;fzD=[0,1,2,4,5].indexOf(di)>=0?di:di===3?4:0;if(di===6&&fzW<10){fzW++;fzD=0}}
-const dl=Math.round((D(FZM)-D(today))/864e5),ph=fzPh(fzW);
-let h=`<div class="card" style="margin-top:14px;border-left:5px solid var(--ac)"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><b style="font-size:19px">Toma de marcas SBD</b><small>Sábado 27 de febrero · a 1 repetición</small></div><span class="pill">${dl>0?dl+" días":dl===0?"¡Hoy!":"Terminado"}</span></div>
-<small style="margin-top:8px;color:var(--fg)">Aparte de tu hipertrofia: aquí solo van sentadilla, banca y peso muerto. Lo que registras aquí no suma al volumen de los músculos.</small></div>`;
-h+=`<div class="wn"><button class="btn s" style="margin:0" onclick="fzW=Math.max(0,fzW-1);rFz()"${fzW<=0?" disabled":""}>‹</button><div style="text-align:center"><b>${fzW===0?"Semana de introducción":"Semana "+fzW+" de 10"}</b><small>${esc(ph[2])} · ${fd(fzW===0?mon(today):fzDate(fzW,0))}</small></div><button class="btn s" style="margin:0" onclick="fzW=Math.min(10,fzW+1);rFz()"${fzW>=10?" disabled":""}>›</button></div>
-<small style="margin:-4px 0 10px">${esc(ph[3])}</small><div class="chs">${[0,1,2,4,5].map(i=>{const it=fzDay(fzW,i),dd=fzW===0?add(mon(today),i):fzDate(fzW,i),dn=it.length&&it.every(x=>fzDone(dd,x.n).length);return `<button class="cx${i===fzD?" today":""}" onclick="fzD=${i};rFz()">${DN[i]}${fzW===10&&i===5?" · Toma":""}${dn?" ✓":""}</button>`}).join("")}</div>`;
-const dd=fzW===0?add(mon(today),fzD):fzDate(fzW,fzD),it=fzDay(fzW,fzD),hn=(S.rt&&S.rt[fzD]&&S.rt[fzD].n)||"";
-h+=`<h2 style="margin-top:14px">${DN[fzD]} ${fd(dd)}${hn?` <span class="chip">con ${esc(hn)}</span>`:""}</h2>`;
-if(!it.length)h+=`<div class="card"><small>Sin fuerza este día.</small></div>`;
-it.forEach((x,j)=>{const lg=fzDone(dd,x.n),op=fzOpen[dd+"|"+j];
-h+=`<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:17px">${esc(x.n)}</b><span class="chip">${x.v==="comp"?"Básico":x.v==="meet"?"Toma":"Variante"}</span></div>
-${x.st.map(s=>`<div style="font-weight:800;color:var(--ac);margin-top:4px">${esc(fzTxt(s))}</div>`).join("")}<details><summary style="font-size:13px;padding:4px 0">Cómo hacerlo</summary><small>${esc(x.cue)}</small></details>`;
-if(lg.length){const b=Math.max(0,...lg.map(e=>fzE1(e)||0));h+=`<div style="margin-top:6px">${lg.map(e=>`<div class="set"><span class="pill ok">✓</span><span>${e.kg} kg × ${e.reps} · RPE ${e.rpe}</span></div>`).join("")}${b&&x.v!=="var"?`<small>1RM estimado de hoy: <b>${Math.round(b*2)/2} kg</b>${b>fzMx(x.k)+1?` · <a href="#" onclick="fzUp('${x.k}',${Math.round(b*2)/2});return false">usarlo como tu marca</a>`:""}</small>`:""}<button class="btn s" onclick="fzDel('${dd}',${j})">Borrar y registrar de nuevo</button></div>`}
-else if(!op)h+=`<button class="btn s" onclick="fzOpen['${dd}|${j}']=1;rFz()">Registrar</button>`;
-else{const rows=[];x.st.forEach(s=>{for(let q=0;q<s[0];q++)rows.push(s)});const rp=s=>/Intento/.test(s[3])?"":parseFloat(s[3]);
-h+=`<div class="sr hd"><small>#</small><small>kg</small><small>Reps</small><small>RPE</small><span></span></div>${rows.map((s,q)=>`<div class="sr"><span class="pill">${q+1}</span><input type="number" inputmode="decimal" step="0.5" id="fz${j}_${q}_k" value="${s[2]}"><input type="number" inputmode="numeric" id="fz${j}_${q}_r" value="${s[1]}"><input type="number" inputmode="decimal" step="0.5" min="1" max="10" id="fz${j}_${q}_e" value="${rp(s)}" placeholder="RPE"><span></span></div>`).join("")}
-<small style="margin-top:6px">Borra las reps (o pon 0) de las series que no hiciste.</small><div class="pr"><button class="btn" style="margin:0" onclick="fzSave('${dd}',${j},${rows.length})">Guardar</button><button class="btn s" style="margin:0" onclick="delete fzOpen['${dd}|${j}'];rFz()">Cancelar</button></div>`}
+const FZPC=["var(--mu)","var(--ac)","var(--ok)","var(--wa)","var(--bad)","var(--fg)"];
+const fzRows=x=>{const r=[];x.st.forEach(s=>{for(let q=0;q<s[0];q++)r.push(s)});return r};
+const fzRpe=s=>/Intento/.test(s[3])?8:parseFloat(s[3])||8;
+const fzDD=(w,di)=>w===0?add(mon(today),di):fzDate(w,di);
+function fzInit(){if(fzW!=null)return;fzW=Math.min(10,fzWk(today));const di=(D(today).getDay()+6)%7;fzD=[0,1,2,4,5].indexOf(di)>=0?di:di===3?4:0;if(di===6&&fzW<10){fzW++;fzD=0}}
+function rFz(){const el=$("fue");if(!el)return;fzInit();el.innerHTML=fzV==="plan"?fzPlanH():fzHoyH()}
+function fzHoyH(){const dl=Math.round((D(FZM)-D(today))/864e5),ph=fzPh(fzW),cw=Math.min(10,fzWk(today));
+let h=`<div class="wn" style="margin-top:14px"><div><b style="font-size:20px">Fuerza</b><small>Toma SBD · ${dl>0?"faltan "+dl+" días":dl===0?"¡es hoy!":"terminada"}</small></div><button class="btn s" style="margin:0" onclick="fzV='plan';rFz();scrollTo(0,0)">Plan y marcas</button></div>`;
+h+=`<div class="fzb">${[0,1,2,3,4,5,6,7,8,9,10].map(w=>{const p=FZPH.indexOf(fzPh(w));return `<button aria-label="Semana ${w}" class="${w===fzW?"sel":""}${w===cw?" now":""}" style="background:${FZPC[p]}" onclick="fzW=${w};rFz()"></button>`}).join("")}</div>
+<small style="margin:6px 0 2px"><b style="color:var(--fg)">${fzW===0?"Introducción":"Semana "+fzW}</b> · ${esc(ph[2])}${fzW===cw?" · esta semana":""}</small>`;
+h+=`<div class="chs">${[0,1,2,4,5].map(i=>{const it=fzDay(fzW,i),dd=fzDD(fzW,i),dn=it.length&&it.every(x=>fzDone(dd,x.n).length>=fzRows(x).length);return `<button class="cx${i===fzD?" today":""}" onclick="fzD=${i};rFz()">${DN[i]}${fzW===10&&i===5?" · Toma":""}${dn?" ✓":""}</button>`}).join("")}</div>`;
+const dd=fzDD(fzW,fzD),it=fzDay(fzW,fzD);
+if(!it.length)return h+`<div class="card" style="margin-top:10px"><small>Sin fuerza este día.</small></div>`;
+it.forEach((x,j)=>{const R=fzRows(x),lg=fzDone(dd,x.n),ik=dd+"|"+j;
+h+=`<div class="card" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px">${esc(x.n)}</b><button class="ib" style="width:36px;height:36px" aria-label="Cómo hacerlo" onclick="fzI['${ik}']=!fzI['${ik}'];rFz()"><b style="font:800 16px Nunito">i</b></button></div>
+${fzI[ik]?`<small style="margin:6px 0;color:var(--fg)">${esc(x.cue)}</small>`:""}`;
+R.forEach((s,q)=>{const e=lg.find(z=>z.q===q),ek=ik+"|"+q,ed=fzEd[ek],v=e||{kg:s[2],reps:s[1],rpe:fzRpe(s)},lab=/Intento/.test(s[3])?s[3]:"Serie "+(q+1);
+if(ed&&!e)h+=`<div class="fzs ed"><span>${esc(lab)}</span><input type="number" inputmode="decimal" step="0.5" id="fe${j}_${q}k" value="${v.kg}" aria-label="kg"><input type="number" inputmode="numeric" id="fe${j}_${q}r" value="${v.reps}" aria-label="reps"><input type="number" inputmode="decimal" step="0.5" id="fe${j}_${q}e" value="${v.rpe}" aria-label="RPE"><button class="fzc" onclick="fzTick('${dd}',${j},${q},1)" aria-label="Guardar serie">✓</button></div>`;
+else h+=`<div class="fzs${e?" ok":""}"><span>${esc(lab)}</span><button class="fzv" onclick="${e?"":`fzEd['${ek}']=1;rFz()`}"${e?" disabled":""}><b>${v.kg} kg × ${v.reps}</b> <small>RPE ${v.rpe}</small></button><button class="fzc${e?" on":""}" onclick="fzTick('${dd}',${j},${q},0)" aria-label="${e?"Desmarcar":"Hecha"}">✓</button></div>`});
+const b=Math.max(0,...lg.map(e=>fzE1(e)||0));if(b&&x.v!=="var"){const r=Math.round(b*2)/2;h+=`<small style="margin-top:8px">1RM estimado: <b style="color:var(--fg)">${r} kg</b>${b>fzMx(x.k)+1?` · <a href="#" onclick="fzUp('${x.k}',${r});return false">usar como marca</a>`:""}</small>`}
 h+=`</div>`});
-// Marcas
-h+=`<h2>Tus marcas de referencia</h2><div class="card"><small style="margin-bottom:8px">Los kilos del plan salen de aquí. Si un single pesado te sale más fácil o más difícil de lo previsto, ajústalas.</small><div class="g">
-<label>Sentadilla (kg)<input type="number" inputmode="decimal" step="2.5" value="${S.fz.mx.sq}" onchange="fzSet('sq',this.value)"></label><label>Banca (kg)<input type="number" inputmode="decimal" step="2.5" value="${S.fz.mx.bp}" onchange="fzSet('bp',this.value)"></label>
-<label>Peso muerto (kg)<input type="number" inputmode="decimal" step="2.5" value="${fzMx("dl")}" onchange="fzSet('${S.fz.dls==="conv"?"dlc":"dl"}',this.value)"></label><label>Estilo de peso muerto<select onchange="S.fz.dls=this.value;save();rFz()"><option value="sumo"${S.fz.dls!=="conv"?" selected":""}>Sumo</option><option value="conv"${S.fz.dls==="conv"?" selected":""}>Convencional</option></select></label></div>
-<small style="margin-top:8px">Intentos previstos para el 27: sentadilla ${fr25(S.fz.mx.sq*.91)} / ${fr25(S.fz.mx.sq*.96)} / ${fr25(S.fz.mx.sq*1.01)} · banca ${fr25(S.fz.mx.bp*.91)} / ${fr25(S.fz.mx.bp*.96)} / ${fr25(S.fz.mx.bp*1.01)} · peso muerto ${fr25(fzMx("dl")*.91)} / ${fr25(fzMx("dl")*.96)} / ${fr25(fzMx("dl")*1.01)} kg.</small></div>`;
-// Progreso
-const wk={};S.fz.log.forEach(e=>{if(e.v==="var")return;const v=fzE1(e);if(!v)return;const r=wk[e.w]=wk[e.w]||{};r[e.k]=Math.max(r[e.k]||0,v)});const ks=Object.keys(wk).map(Number).sort((a,b)=>a-b);
-h+=`<h2>Tu progreso</h2><div class="card">${ks.length?`<table><tr><th>Semana</th><th>Sentadilla</th><th>Banca</th><th>Peso muerto</th></tr>${ks.map(w=>`<tr><td>${w===0?"Intro":w}</td>${["sq","bp","dl"].map(k=>`<td class="r">${wk[w][k]?Math.round(wk[w][k]*2)/2:"–"}</td>`).join("")}</tr>`).join("")}</table><small style="margin-top:6px">Mejor 1RM estimado de cada semana con los básicos (no las variantes).</small>`:`<small>Cuando registres tus básicos verás aquí tu 1RM estimado semana a semana.</small>`}</div>`;
-// Plan completo y lógica
-h+=`<details class="card" style="margin-top:22px"><summary style="padding:4px 0">Plan completo de las 10 semanas</summary><div class="sc"><table><tr><th>Sem.</th><th>Fase</th><th>Básicos</th><th>Variante banca</th></tr>${[1,2,3,4,5,6,7,8,9,10].map(w=>`<tr><td>${w}<small>${fd(fzDate(w,0))}</small></td><td>${esc(fzPh(w)[2])}</td><td>${FZC[w].map(s=>`${s[0]}×${s[1]} ${Math.round(s[2]*100)}%`).join(" + ")}</td><td>${w===10?"–":(()=>{const b=FZV.bp.find(x=>w>=x[0]&&w<=x[1]),s=b[4][w-b[0]];return `${s[0]}×${s[1]} ${Math.round(s[2]*100)}%`})()}</td></tr>`).join("")}</table></div></details>
-<details class="card" style="margin-top:12px"><summary style="padding:4px 0">¿Cómo está armado el bloque?</summary><small>
-<b>Cada básico 2 veces por semana.</b> Lunes sentadilla, martes banca y miércoles peso muerto pesados. Viernes las variantes de sentadilla y peso muerto, sábado la de banca.<br><br>
-<b>De volumen a intensidad.</b> Semanas 1-3 más repeticiones con peso moderado; la 4 es descarga; 5-8 un single cada vez más pesado y series de 2-3; la 9 es el último single pesado (10 a 12 días antes); la 10 baja mucho el volumen y mantiene el peso para llegar fresco.<br><br>
-<b>Variantes para tus puntos débiles.</b> Banca: bajada lenta y pausa larga (la excéntrica). Sentadilla: tempo y pausa en el hoyo (salir de abajo y no desarmarte). Peso muerto: déficit y pausa bajo la rodilla (el despegue y la postura).<br><br>
-<b>RPE manda.</b> Los kilos son una guía. Si el RPE real sale 1 punto más alto, baja 5% ese día. En sentadilla, una serie en la que te desarmas no cuenta: repítela más ligera.<br><br>
-<b>Con la hipertrofia.</b> Durante el bloque conviene bajar un tercio las series de piernas y pecho de tu rutina de hipertrofia, sobre todo desde la semana 5, y no llevar esos músculos al fallo.</small></details>`;
-el.innerHTML=h}
-function fzDone(d,n){const k=n.toLowerCase();return S.fz.log.filter(e=>e.d===d&&e.ex.toLowerCase()===k).sort((a,b)=>a.id-b.id)}
-function fzSave(d,j,nr){const w=fzW,x=fzDay(w,fzD)[j];if(!x)return;const t=Date.now(),L=[];for(let q=0;q<nr;q++){const kg=parseFloat($("fz"+j+"_"+q+"_k").value),reps=parseInt($("fz"+j+"_"+q+"_r").value,10),rpe=parseFloat($("fz"+j+"_"+q+"_e").value);if(kg>0&&reps>0)L.push({id:t+q,d,w,ex:x.n,k:x.k,v:x.v,kg,reps,rpe:rpe>0&&rpe<=10?rpe:8})}
-if(!L.length){toast("Escribe al menos una serie con kilos y repeticiones");return}S.fz.log.push(...L);delete fzOpen[d+"|"+j];save();rFz();toast("Guardado: "+x.n)}
-function fzDel(d,j){const x=fzDay(fzW,fzD)[j];if(!x)return;const ids=fzDone(d,x.n).map(e=>e.id);S.tomb=(S.tomb||[]).concat(ids).slice(-500);S.fz.log=S.fz.log.filter(e=>ids.indexOf(e.id)<0);fzOpen[d+"|"+j]=1;save();rFz()}
+return h+`<small style="margin-top:10px;text-align:center">Toca el peso para cambiarlo. ✓ marca la serie como hecha.</small>`}
+function fzPlanH(){const wk={};S.fz.log.forEach(e=>{if(e.v==="var")return;const v=fzE1(e);if(!v)return;const r=wk[e.w]=wk[e.w]||{};r[e.k]=Math.max(r[e.k]||0,v)});const ks=Object.keys(wk).map(Number).sort((a,b)=>a-b),A=k=>[.91,.96,1.01].map(p=>fr25(fzMx(k)*p)).join(" / ");
+return `<div class="wn" style="margin-top:14px"><button class="btn s" style="margin:0" onclick="fzV='hoy';rFz();scrollTo(0,0)">‹ Volver</button><b>Plan y marcas</b><span style="width:70px"></span></div>
+<h2>Tus marcas</h2><div class="card"><div class="g">
+<label>Sentadilla<input type="number" inputmode="decimal" step="2.5" value="${S.fz.mx.sq}" onchange="fzSet('sq',this.value)"></label><label>Banca<input type="number" inputmode="decimal" step="2.5" value="${S.fz.mx.bp}" onchange="fzSet('bp',this.value)"></label>
+<label>Peso muerto<input type="number" inputmode="decimal" step="2.5" value="${fzMx("dl")}" onchange="fzSet('${S.fz.dls==="conv"?"dlc":"dl"}',this.value)"></label><label>Estilo<select onchange="S.fz.dls=this.value;save();rFz()"><option value="sumo"${S.fz.dls!=="conv"?" selected":""}>Sumo</option><option value="conv"${S.fz.dls==="conv"?" selected":""}>Convencional</option></select></label></div>
+<small style="margin-top:8px">Los kilos del plan salen de aquí.</small></div>
+<h2>Intentos del 27 de febrero</h2><div class="card">${["sq","bp","dl"].map(k=>`<div class="row"><span>${esc(fzNm(k))}</span><b>${A(k)} kg</b></div>`).join("")}</div>
+<h2>Tu progreso</h2><div class="card">${ks.length?`<table><tr><th>Sem.</th><th>Sentadilla</th><th>Banca</th><th>P. muerto</th></tr>${ks.map(w=>`<tr><td>${w===0?"Intro":w}</td>${["sq","bp","dl"].map(k=>`<td class="r">${wk[w][k]?Math.round(wk[w][k]*2)/2:"–"}</td>`).join("")}</tr>`).join("")}</table><small style="margin-top:6px">Mejor 1RM estimado de cada semana.</small>`:`<small>Aparecerá cuando registres tus básicos.</small>`}</div>
+<h2>Las 10 semanas</h2><div class="card">${FZPH.slice(1).map((p,i)=>`<div class="row"><span><i class="dt" style="background:${FZPC[i+1]}"></i>${p[0]===p[1]?"Semana "+p[0]:"Semanas "+p[0]+"-"+p[1]}: <b>${esc(p[2])}</b><small>${esc(p[3])}</small></span></div>`).join("")}</div>
+<details class="card" style="margin-top:12px"><summary style="padding:4px 0">¿Por qué está armado así?</summary><small>
+Cada básico va 2 veces por semana: lunes sentadilla, martes banca y miércoles peso muerto pesados; viernes y sábado, las variantes.<br><br>
+Las variantes atacan tus puntos débiles: banca con bajada lenta y pausa larga, sentadilla con tempo y pausa en el hoyo, peso muerto con déficit y pausa bajo la rodilla.<br><br>
+Los kilos son una guía y manda el RPE: si sale 1 punto más alto, baja 5% ese día. En sentadilla, una serie en la que te desarmas no cuenta.<br><br>
+Con la hipertrofia: baja un tercio las series de piernas y pecho durante el bloque, sobre todo desde la semana 5.</small></details>`}
+function fzDone(d,n){const k=n.toLowerCase();return S.fz.log.filter(e=>e.d===d&&e.ex.toLowerCase()===k).sort((a,b)=>a.id-b.id).map((e,i)=>(e.q==null&&(e.q=i),e))}
+function fzTick(d,j,q,fromEd){const x=fzDay(fzW,fzD)[j];if(!x)return;const s=fzRows(x)[q],ek=d+"|"+j+"|"+q,e=fzDone(d,x.n).find(z=>z.q===q);
+if(e){S.tomb=(S.tomb||[]).concat(e.id).slice(-500);S.fz.log=S.fz.log.filter(z=>z.id!==e.id);save();rFz();return}
+let kg=s[2],reps=s[1],rpe=fzRpe(s);if(fromEd){kg=parseFloat($("fe"+j+"_"+q+"k").value);reps=parseInt($("fe"+j+"_"+q+"r").value,10);rpe=parseFloat($("fe"+j+"_"+q+"e").value)}
+delete fzEd[ek];if(!(kg>0&&reps>0)){rFz();return}S.fz.log.push({id:Date.now(),d,w:fzW,q,ex:x.n,k:x.k,v:x.v,kg,reps,rpe:rpe>0&&rpe<=10?rpe:8});save();rFz();if(navigator.vibrate)navigator.vibrate(15)}
 function fzSet(k,v){const n=parseFloat(v);if(!(n>20&&n<500))return;S.fz.mx[k]=n;save();rFz()}
 function fzUp(k,v){fzSet(k==="dl"&&S.fz.dls==="conv"?"dlc":k,v);toast("Marca actualizada: los kilos del plan cambiaron")}
 </script><script>
