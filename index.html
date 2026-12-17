@@ -242,7 +242,7 @@ h1{font-size:22px}h2{font-size:17px;margin:22px 0 8px}.hero small{font-size:13px
 <details><summary>Unilateral y peso corporal (BW)</summary><small>En ejercicios unilaterales cada serie lleva su lado (D o I) y los dos lados juntos cuentan como una serie. En ejercicios con peso corporal, los kg pasan a ser «extra» y la app suma tu peso del día.</small></details>
 <details><summary>Calentamiento, descanso y notas</summary><small>Toca el número de una serie para marcarla como calentamiento (C): se guarda y se ve en el historial, pero no suma volumen, ni 1RM, ni cambia la propuesta. El botón del reloj, junto a «Guardar ejercicio», es el cronómetro de descanso; mientras corre también lo ves arriba a la derecha. Arranca solo cuando escribes las repeticiones de una serie y usa el descanso de tu fase (puedes cambiarlo). En la ficha de cada ejercicio puedes dejar una nota fija, por ejemplo el ajuste de la máquina.</small></details>
 <details><summary>Mapa del cuerpo y orden de ejercicios</summary><small>En Semana, el mapa pinta cada músculo según sus series efectivas frente a tu objetivo: gris sin series, morado claro empezando, ámbar a medias, verde cumplido y rojo sobre tu MRV. En Rutina, cada sesión te sugiere un orden: primero lo pesado y técnico (sentadilla, peso muerto, press, hip thrust), luego otros multiarticulares y al final los aislamientos. Dentro de cada tipo adelanta tus grupos prioritarios. Puedes aplicarlo con un toque o mover ejercicios a mano.</small></details>
-<details><summary>Colores y versión</summary><small>El botón de paleta cambia los colores: Índigo, Océano y Menta. Versión de la app: 21 (app del iPhone).</small></details></div>
+<details><summary>Colores y versión</summary><small>El botón de paleta cambia los colores: Índigo, Océano y Menta. Versión de la app: 22 (app del iPhone).</small></details></div>
 <h2>Copia de seguridad</h2>
 <div class="card"><b>Guardar una copia</b><small style="margin:4px 0 0">«Guardar archivo» te deja elegir dónde guardarla (por ejemplo en Archivos o iCloud Drive). «Copiar» la deja en el portapapeles para pegarla en Notas.</small>
 <div class="pr"><button class="btn s" id="bks">Guardar archivo</button><button class="btn s" id="bkc">Copiar</button></div>
@@ -350,7 +350,7 @@ if(S.rx)Object.keys(S.rx).forEach(i=>{S.rx[i]=(S.rx[i]||[]).filter(x=>!RE.test(x
 (S.log||[]).forEach(x=>{if(!RE.test(x.ex))return;const si=x.si!=null?x.si:(D(x.d).getDay()+6)%7;S.hide[si+"|"+x.ex.toLowerCase()]=t})}
 const fzWk=d=>{const n=Math.floor((D(mon(d))-D(FZ0))/6048e5)+1;return n<0?0:n},fzDate=(w,di)=>add(FZ0,(w-1)*7+di);
 // Sesión de fuerza por semana y día (0=Lun). Devuelve [{n,k,v,cue,st:[[series,reps,kg,rpe,single]]}]
-function fzDay(w,di){if(w<0||w>10)return[];const out=[],cmp=k=>{const c=FZC[w].map(s=>[s[0],s[1],fzKg(k,k==="dl"&&w===9&&s[4]?.92:s[2]),w===10&&s[4]?"6-7 (abridor = tu intento 1)":s[3],w===10?0:s[4]]);return{n:fzNm(k),k,v:"comp",cue:FZCUE[k],st:c}},
+function fzDay(w,di){if(w<0||w>10)return[];const out=[],cmp=k=>{const c=FZC[w].map(s=>[s[0],s[1],fzKg(k,k==="dl"&&w===9&&s[4]?.92:s[2]),w===10&&s[4]?"6-7 (abridor = tu intento 1)":s[3],w===10?0:s[4],s[2]]);return{n:fzNm(k),k,v:"comp",cue:FZCUE[k],st:c}},
 vr=k=>{const b=FZV[k].find(x=>w>=x[0]&&w<=x[1]);if(!b)return null;const s=b[4][w-b[0]]||b[4][b[4].length-1];return{n:b[2],k,v:"var",cue:b[3],st:[[s[0],s[1],fzKg(k,s[2]),b[5]]]}};
 if(w===10){if(di===0)out.push(cmp("sq"));if(di===1)out.push(cmp("bp"));if(di===2)out.push({n:fzNm("dl"),k:"dl",v:"comp",cue:"Solo para mantener el patrón: rápido y sin esfuerzo. Si te sientes cansado, sáltalo.",st:[[2,2,fzKg("dl",.65),"5"]]});
 if(di===4)["sq","bp"].forEach(k=>out.push({n:fzNm(k),k,v:"comp",cue:"Activación opcional, muy ligera. Si prefieres descansar, descansa.",st:[[2,2,fzKg(k,.6),"4-5"]]}));
@@ -360,6 +360,9 @@ const fzTxt=s=>`${s[0]}×${s[1]} · ${s[2]} kg · ${/Intento/.test(s[3])?s[3]:"R
 let fzW=null,fzD=null,fzV="hoy",fzEd={},fzI={};
 const fzE1=x=>x.reps>10||!(x.kg>0)?null:x.kg*(1+(x.reps+Math.max(0,10-(x.rpe||10)))/30);
 const FZPC=["var(--mu)","var(--ac)","var(--ok)","var(--wa)","var(--bad)","var(--fg)"];
+// Backoffs según la top set: si el single salió más duro que el RPE previsto, bajan ~4% por punto; si salió más fácil, suben ~2.5% por punto (entre -15% y +5%).
+const fzRm=t=>{const m=String(t).match(/[\d.]+/g);return m?(m.length>1?(+m[0]+ +m[1])/2:+m[0]):null};
+function fzAdj(x,lg){const T=x.st[0];if(!T[4]||x.st.length<2)return null;const t=lg.find(z=>z.q===0),pr=fzRm(T[3]);if(!t||!(t.rpe>0)||pr==null)return null;const d=t.rpe-pr,B=x.st[1],f=Math.abs(d)<.5?1:d>0?1-.04*d:1+.025*-d,r=t.kg/T[2],kg=fr25(B[2]*Math.min(1.05,Math.max(.85,f*r)));return{kg,plan:B[2],rpe:t.rpe,pr,d}}
 const fzRows=x=>{const r=[];x.st.forEach(s=>{for(let q=0;q<s[0];q++)r.push(s)});return r};
 const fzRpe=s=>/Intento/.test(s[3])?8:parseFloat(s[3])||8;
 const fzDD=(w,di)=>w===0?add(mon(today),di):fzDate(w,di);
@@ -375,7 +378,8 @@ if(!it.length)return h+`<div class="card" style="margin-top:10px"><small>Sin fue
 it.forEach((x,j)=>{const R=fzRows(x),lg=fzDone(dd,x.n),ik=dd+"|"+j;
 h+=`<div class="card" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px">${esc(x.n)}</b><button class="ib" style="width:36px;height:36px" aria-label="Cómo hacerlo" onclick="fzI['${ik}']=!fzI['${ik}'];rFz()"><b style="font:800 16px Nunito">i</b></button></div>
 ${fzI[ik]?`<small style="margin:6px 0;color:var(--fg)">${esc(x.cue)}</small>`:""}`;
-R.forEach((s,q)=>{const e=lg.find(z=>z.q===q),ek=ik+"|"+q,ed=fzEd[ek],v=e||{kg:s[2],reps:s[1],rpe:fzRpe(s)},lab=/Intento/.test(s[3])?s[3]:"Serie "+(q+1);
+const AJ=fzAdj(x,lg);if(AJ&&AJ.kg!==AJ.plan)h+=`<div class="wbox" style="margin:6px 0 2px"><small>Tu single salió a RPE ${AJ.rpe} (previsto ${AJ.pr}): backoffs a <b>${AJ.kg} kg</b> en vez de ${AJ.plan}.</small></div>`;else if(AJ)h+=`<small style="margin:6px 0 2px;color:var(--ok)">Single según lo previsto: backoffs con el peso del plan.</small>`;
+R.forEach((s,q)=>{if(AJ&&q>0)s=[s[0],s[1],AJ.kg,s[3]];const e=lg.find(z=>z.q===q),ek=ik+"|"+q,ed=fzEd[ek],v=e||{kg:s[2],reps:s[1],rpe:fzRpe(s)},lab=/Intento/.test(s[3])?s[3]:"Serie "+(q+1);
 if(ed&&!e)h+=`<div class="fzs ed"><span>${esc(lab)}</span><input type="number" inputmode="decimal" step="0.5" id="fe${j}_${q}k" value="${v.kg}" aria-label="kg"><input type="number" inputmode="numeric" id="fe${j}_${q}r" value="${v.reps}" aria-label="reps"><input type="number" inputmode="decimal" step="0.5" id="fe${j}_${q}e" value="${v.rpe}" aria-label="RPE"><button class="fzc" onclick="fzTick('${dd}',${j},${q},1)" aria-label="Guardar serie">✓</button></div>`;
 else h+=`<div class="fzs${e?" ok":""}"><span>${esc(lab)}</span><button class="fzv" onclick="${e?"":`fzEd['${ek}']=1;rFz()`}"${e?" disabled":""}><b>${v.kg} kg × ${v.reps}</b> <small>RPE ${v.rpe}</small></button><button class="fzc${e?" on":""}" onclick="fzTick('${dd}',${j},${q},0)" aria-label="${e?"Desmarcar":"Hecha"}">✓</button></div>`});
 const b=Math.max(0,...lg.map(e=>fzE1(e)||0));if(b&&x.v!=="var"){const r=Math.round(b*2)/2;h+=`<small style="margin-top:8px">1RM estimado: <b style="color:var(--fg)">${r} kg</b>${b>fzMx(x.k)+1?` · <a href="#" onclick="fzUp('${x.k}',${r});return false">usar como marca</a>`:""}</small>`}
@@ -393,12 +397,12 @@ return `<div class="wn" style="margin-top:14px"><button class="btn s" style="mar
 <details class="card" style="margin-top:12px"><summary style="padding:4px 0">¿Por qué está armado así?</summary><small>
 Cada básico va 2 veces por semana: lunes sentadilla, martes banca y miércoles peso muerto pesados; viernes y sábado, las variantes.<br><br>
 Las variantes atacan tus puntos débiles: banca con bajada lenta y pausa larga, sentadilla con tempo y pausa en el hoyo, peso muerto con déficit y pausa bajo la rodilla.<br><br>
-Los kilos son una guía y manda el RPE: si sale 1 punto más alto, baja 5% ese día. En sentadilla, una serie en la que te desarmas no cuenta.<br><br>
+Los kilos son una guía y manda el RPE. Las backoffs se ajustan solas al single del día: si salió más duro de lo previsto bajan unos 4% por punto de RPE, y si salió más fácil suben un poco. En sentadilla, una serie en la que te desarmas no cuenta.<br><br>
 Con la hipertrofia: baja un tercio las series de piernas y pecho durante el bloque, sobre todo desde la semana 5.</small></details>`}
 function fzDone(d,n){const k=n.toLowerCase();return S.fz.log.filter(e=>e.d===d&&e.ex.toLowerCase()===k).sort((a,b)=>a.id-b.id).map((e,i)=>(e.q==null&&(e.q=i),e))}
 function fzTick(d,j,q,fromEd){const x=fzDay(fzW,fzD)[j];if(!x)return;const s=fzRows(x)[q],ek=d+"|"+j+"|"+q,e=fzDone(d,x.n).find(z=>z.q===q);
 if(e){S.tomb=(S.tomb||[]).concat(e.id).slice(-500);S.fz.log=S.fz.log.filter(z=>z.id!==e.id);save();rFz();return}
-let kg=s[2],reps=s[1],rpe=fzRpe(s);if(fromEd){kg=parseFloat($("fe"+j+"_"+q+"k").value);reps=parseInt($("fe"+j+"_"+q+"r").value,10);rpe=parseFloat($("fe"+j+"_"+q+"e").value)}
+const AJ=fzAdj(x,fzDone(d,x.n));let kg=AJ&&q>0?AJ.kg:s[2],reps=s[1],rpe=fzRpe(s);if(fromEd){kg=parseFloat($("fe"+j+"_"+q+"k").value);reps=parseInt($("fe"+j+"_"+q+"r").value,10);rpe=parseFloat($("fe"+j+"_"+q+"e").value)}
 delete fzEd[ek];if(!(kg>0&&reps>0)){rFz();return}S.fz.log.push({id:Date.now(),d,w:fzW,q,ex:x.n,k:x.k,v:x.v,kg,reps,rpe:rpe>0&&rpe<=10?rpe:8});save();rFz();if(navigator.vibrate)navigator.vibrate(15)}
 function fzSet(k,v){const n=parseFloat(v);if(!(n>20&&n<500))return;S.fz.mx[k]=n;save();rFz()}
 function fzUp(k,v){fzSet(k==="dl"&&S.fz.dls==="conv"?"dlc":k,v);toast("Marca actualizada: los kilos del plan cambiaron")}
