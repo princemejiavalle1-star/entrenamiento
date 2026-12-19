@@ -181,13 +181,18 @@ h1{font-size:22px}h2{font-size:17px;margin:22px 0 8px}.hero small{font-size:13px
 </section>
 
 <section id="his" class="hide">
-<div class="seg"><button data-s="cue" onclick="tab='cue';render();scrollTo(0,0)">Cuerpo</button><button data-s="his" onclick="tab='his';render();scrollTo(0,0)">Historial</button></div>
+<div class="seg"><button data-s="cue" onclick="tab='cue';render();scrollTo(0,0)">Cuerpo</button><button data-s="ana" onclick="tab='ana';render();scrollTo(0,0)">Análisis</button><button data-s="his" onclick="tab='his';render();scrollTo(0,0)">Historial</button></div>
 <div class="chips" id="hseg" style="margin:14px 0"></div>
 <div id="hbody"></div>
 </section>
 
+<section id="ana" class="hide">
+<div class="seg"><button data-s="cue" onclick="tab='cue';render();scrollTo(0,0)">Cuerpo</button><button data-s="ana" onclick="tab='ana';render();scrollTo(0,0)">Análisis</button><button data-s="his" onclick="tab='his';render();scrollTo(0,0)">Historial</button></div>
+<div id="anb" style="margin-top:6px"></div>
+</section>
+
 <section id="cue" class="hide">
-<div class="seg"><button data-s="cue" onclick="tab='cue';render();scrollTo(0,0)">Cuerpo</button><button data-s="his" onclick="tab='his';render();scrollTo(0,0)">Historial</button></div>
+<div class="seg"><button data-s="cue" onclick="tab='cue';render();scrollTo(0,0)">Cuerpo</button><button data-s="ana" onclick="tab='ana';render();scrollTo(0,0)">Análisis</button><button data-s="his" onclick="tab='his';render();scrollTo(0,0)">Historial</button></div>
 <h2 style="margin-top:14px">Sueño</h2>
 <div class="card"><div class="g" id="sst"></div><div id="sch" style="margin-top:12px"></div></div>
 <div id="pns"></div>
@@ -243,7 +248,7 @@ h1{font-size:22px}h2{font-size:17px;margin:22px 0 8px}.hero small{font-size:13px
 <details><summary>Unilateral y peso corporal (BW)</summary><small>En ejercicios unilaterales cada serie lleva su lado (D o I) y los dos lados juntos cuentan como una serie. En ejercicios con peso corporal, los kg pasan a ser «extra» y la app suma tu peso del día.</small></details>
 <details><summary>Calentamiento, descanso y notas</summary><small>Toca el número de una serie para marcarla como calentamiento (C): se guarda y se ve en el historial, pero no suma volumen, ni 1RM, ni cambia la propuesta. El botón del reloj, junto a «Guardar ejercicio», es el cronómetro de descanso; mientras corre también lo ves arriba a la derecha. Arranca solo cuando escribes las repeticiones de una serie y usa el descanso de tu fase (puedes cambiarlo). En la ficha de cada ejercicio puedes dejar una nota fija, por ejemplo el ajuste de la máquina.</small></details>
 <details><summary>Mapa del cuerpo y orden de ejercicios</summary><small>En Semana, el mapa pinta cada músculo según sus series efectivas frente a tu objetivo: gris sin series, morado claro empezando, ámbar a medias, verde cumplido y rojo sobre tu MRV. En Rutina, cada sesión te sugiere un orden: primero lo pesado y técnico (sentadilla, peso muerto, press, hip thrust), luego otros multiarticulares y al final los aislamientos. Dentro de cada tipo adelanta tus grupos prioritarios. Puedes aplicarlo con un toque o mover ejercicios a mano.</small></details>
-<details><summary>Colores y versión</summary><small>El botón de paleta cambia los colores: Índigo, Océano y Menta. Versión de la app: 23 (app del iPhone).</small></details></div>
+<details><summary>Colores y versión</summary><small>El botón de paleta cambia los colores: Índigo, Océano y Menta. Versión de la app: 24 (app del iPhone).</small></details></div>
 <h2>Copia de seguridad</h2>
 <div class="card"><b>Guardar una copia</b><small style="margin:4px 0 0">«Guardar archivo» te deja elegir dónde guardarla (por ejemplo en Archivos o iCloud Drive). «Copiar» la deja en el portapapeles para pegarla en Notas.</small>
 <div class="pr"><button class="btn s" id="bks">Guardar archivo</button><button class="btn s" id="bkc">Copiar</button></div>
@@ -408,6 +413,142 @@ delete fzEd[ek];if(!(kg>0&&reps>0)){rFz();return}S.fz.log.push({id:Date.now(),d,
 function fzSet(k,v){const n=parseFloat(v);if(!(n>20&&n<500))return;S.fz.mx[k]=n;save();rFz()}
 function fzUp(k,v){fzSet(k==="dl"&&S.fz.dls==="conv"?"dlc":k,v);toast("Marca actualizada: los kilos del plan cambiaron")}
 </script><script>
+// Análisis semanal (domingo a sábado): peso promedio, medidas, composición corporal, entrenamiento frente a la fase del mesociclo y propuestas. Claude puede escribir un análisis detallado (doc cfg.ana).
+let anW=null,anP={};
+const anS=()=>{if(!S.ana||typeof S.ana!=="object"||Array.isArray(S.ana))S.ana={};if(!S.ana.r||typeof S.ana.r!=="object")S.ana.r={};return S.ana};
+const sunOf=d=>add(d,-D(d).getDay());
+const anDef=()=>{const s=sunOf(today);return D(today).getDay()===6?s:add(s,-7)};
+const anAvg=a=>a.length?a.reduce((t,x)=>t+x,0)/a.length:null;
+const anIn=(d,s)=>d>=s&&d<=add(s,6);
+const sg2=(x,n)=>(x>=0?"+":"−")+Math.abs(x).toFixed(n==null?1:n);
+// Peso: promedio de la semana en ayunas (y de noche)
+function anWt(s){const L=S.bd.filter(x=>anIn(x.d,s)),a=L.filter(x=>x.peso!=null).map(x=>+x.peso),n=L.filter(x=>x.pn!=null).map(x=>+x.pn),sat=L.find(x=>x.d===add(s,6))||{};return{a:anAvg(a),n:anAvg(n),c:a.length,sa:sat.peso!=null?+sat.peso:null,sn:sat.pn!=null?+sat.pn:null}}
+// Medidas: pares derecho/izquierdo se promedian
+const ANK=[["cuello","Cuello"],["hombros","Hombros"],["pecho","Pecho"],["cintura","Cintura"],["cadera","Cadera"],["brazo","Bíceps"],["antebrazo","Antebrazo"],["muslo","Muslo"],["pantorrilla","Pantorrilla"],["grasa","% grasa"]];
+function anMv(e,k){if(!e)return null;const d=e[k+"_d"],i=e[k+"_i"];if(d!=null&&i!=null)return(+d + +i)/2;if(d!=null)return+d;if(i!=null)return+i;return e[k]!=null?+e[k]:null}
+const anHasM=x=>ANK.some(k=>anMv(x,k[0])!=null);
+const anMs=()=>S.bd.filter(anHasM).sort((a,b)=>a.d<b.d?-1:1);
+function anMeas(s){const M=anMs(),cur=[...M].reverse().find(x=>anIn(x.d,s)),prev=cur?[...M].reverse().find(x=>x.d<s):null;return{cur,prev}}
+// % de grasa estimado (fórmula de la Marina de EE. UU., hombres): cintura, cuello y estatura en cm
+function anBf(e){const a=anS().alt,c=anMv(e,"cintura"),n=anMv(e,"cuello");if(!(a>0)||!(c>n)||!(n>0))return null;const v=495/(1.0324-.19077*Math.log10(c-n)+.15456*Math.log10(a))-450;return v>2&&v<60?v:null}
+const anPhase=s=>{const m=add(s,1),p=pa(m),L=S.L||4;return{ph:p.ph,wp:p.wp,mw:(p.wp-1)%L+1,L,dl:(S.dl||[]).includes(m),n:PH[p.ph][0],mon:m}};
+// Ritmo de peso recomendado por fase (% del peso por semana)
+const anRate=ph=>ph===2?[-1,-.4]:ph===3?[-.5,.5]:ph===1?[0,.3]:[.1,.35];
+function anComp(s){const w=anWt(s),pw=anWt(add(s,-7)),{cur,prev}=anMeas(s),P=anPhase(s),o={w,pw,cur,prev,P,d:{},v:null,bf:null,pbf:null};
+if(w.a!=null&&pw.a!=null){o.dw=w.a-pw.a;o.rate=o.dw/pw.a*100}
+if(cur&&prev)ANK.forEach(([k])=>{const a=anMv(cur,k),b=anMv(prev,k);if(a!=null&&b!=null)o.d[k]=a-b});
+if(cur){o.bf=cur.grasa!=null?+cur.grasa:anBf(cur);o.bfN=cur.grasa==null&&o.bf!=null}if(prev)o.pbf=prev.grasa!=null?+prev.grasa:anBf(prev);
+// Peso de referencia de cada medición: promedio de su semana
+const wc=cur?anWt(sunOf(cur.d)).a:null,wp_=prev?anWt(sunOf(prev.d)).a:null,dW=wc!=null&&wp_!=null?wc-wp_:o.dw;o.dwm=dW;
+if(o.bf!=null&&o.pbf!=null&&wc!=null&&wp_!=null){o.dl=wc*(1-o.bf/100)-wp_*(1-o.pbf/100);o.df=wc*o.bf/100-wp_*o.pbf/100}
+const dC=o.d.cintura,mus=["hombros","pecho","brazo","muslo"].map(k=>o.d[k]).filter(x=>x!=null),mu=mus.length?anAvg(mus):null;o.mu=mu;
+if(dC==null||dW==null)return o;
+const up=dW>.2,dn=dW<-.2,mOk=mu==null?null:mu>.25,mDn=mu!=null&&mu<-.25;let v;
+if(up){if(dC<=.3)v=[mOk?"Ganas músculo limpio":"Subes de peso sin que crezca la cintura","Buena señal: el peso que sumas va a músculo, glucógeno y agua, no a la barriga.","ok"];
+else if(dC<=.8&&mOk)v=["Ganas músculo y algo de grasa","Normal en volumen si la cintura sube poco. Vigila que no siga subiendo cada semana.","wa"];
+else v=["Estás ganando grasa","La cintura sube al mismo ritmo que el peso"+(mOk?" aunque también crecen tus músculos":"")+". Toca frenar un poco las calorías.","bad"]}
+else if(!dn){if(dC<-.3)v=["Recomposición","Mismo peso con menos cintura"+(mOk?" y más músculo":"")+": pierdes grasa y ganas músculo a la vez.","ok"];
+else if(dC>.5)v=["La cintura sube sin cambio de peso","Puede ser hinchazón, sal o grasa. Mira si se repite la próxima semana.","wa"];
+else v=["Estable",mOk?"Peso y cintura iguales con brazos o piernas más grandes: vas bien.":"Peso y medidas casi iguales: estás en mantenimiento.",P.ph===0?"wa":"ok"]}
+else{if(mDn)v=["Bajas peso y también medidas musculares","Riesgo de perder músculo. Revisa calorías, proteína y que el volumen no sea excesivo.","bad"];
+else if(dC<-.3)v=["Pierdes grasa y mantienes músculo","Estás en déficit"+(P.ph===0?", pero tu bloque es de volumen: para crecer necesitas comer un poco más.":"."),P.ph===0?"wa":"ok"];
+else v=["Bajas de peso","Estás en déficit"+(P.ph===0?" en pleno bloque de volumen: sube calorías para poder ganar músculo.":"."),P.ph===0?"wa":"ok"]}
+o.v=v;return o}
+// Entrenamiento de la semana (las semanas de la app empiezan el lunes)
+function anTrain(s){const m=add(s,1),c=calc(m),p=calc(add(m,-7)),gs=ord().map(k=>{const G=S.g[k],o=c.g[k],t=wt(k,m);let st="ok";if(o.e>G.mrv)st="hi";else if(o.e<G.mev)st="lo";else if(o.e<t*.85)st="sh";return{k,e:o.e,n:o.n,t,mev:G.mev,mrv:G.mrv,p:G.p,st,pe:p.g[k]?p.g[k].e:0}}).filter(x=>x.n||x.p<=2);
+const ex={};S.log.forEach(x=>{if(x.wu||x.w>m||x.w<add(m,-28))return;const v=e1(x);if(v==null)return;const k=x.ex.toLowerCase(),r=ex[k]=ex[k]||{n:x.ex,w:{}};r.w[x.w]=Math.max(r.w[x.w]||0,v)});
+Object.values(ex).forEach(r=>{r.a=r.w[m]||0;const pw=Object.keys(r.w).filter(w=>w<m).sort().pop();r.b=pw?r.w[pw]:0});
+const X=Object.values(ex).filter(r=>r.a&&r.b).map(r=>({n:r.n,d:r.a-r.b,pc:(r.a-r.b)/r.b*100,st:stall(r.n)}));
+const fz=((S.fz&&S.fz.log)||[]).filter(x=>anIn(x.d,s)&&x.kg>0),fb={};fz.forEach(x=>{const v=fzE1(x);if(v==null)return;const k=x.k||x.ex;if(!fb[k]||v>fb[k].v)fb[k]={v,x}});
+const ck=S.ck2.filter(x=>anIn(x.d,s)&&x.h!=null),sl=anAvg(ck.map(x=>+x.h)),fa=fat(m),days=new Set(S.log.filter(x=>x.w===m&&!x.wu).map(x=>x.d)).size;
+return{c,p,gs,X,fb,sl,sn:ck.length,s6:ck.filter(x=>x.h<6.5).length,fa:fa.length?fa[fa.length-1].A:0,days}}
+function anProps(o,T){const r=[],P=o.P,R=anRate(P.ph);
+if(o.rate!=null){if(o.rate>R[1]+.15)r.push("Subes "+o.rate.toFixed(2)+"% por semana, más rápido de lo ideal para "+P.n.toLowerCase()+" ("+R[0]+" a "+R[1]+"%). Baja unas 150-250 kcal al día, sobre todo de grasas o carbohidratos de la noche.");
+else if(o.rate<R[0]-.1)r.push(P.ph===0?"Tu peso no sube lo suficiente para un bloque de volumen. Suma unas 150-200 kcal al día (por ejemplo, un plátano y un puñado de frutos secos).":"Bajas más rápido de lo previsto. Sube un poco las calorías para no perder músculo.")}
+if(o.v&&o.v[2]==="bad"&&o.d.cintura>.3&&!r.length)r.push("La cintura subió "+sg2(o.d.cintura)+" cm. Baja unas 200 kcal al día durante 2 semanas y vuelve a medir.");
+const lo=T.gs.filter(g=>g.st==="lo"),sh=T.gs.filter(g=>g.st==="sh"&&g.p===1),hi=T.gs.filter(g=>g.st==="hi");
+if(lo.length)r.push("Por debajo del mínimo (MEV): "+lo.map(g=>g.k+" "+f1(g.e)+"/"+g.mev).join(", ")+". Con menos de eso casi no hay estímulo: suma 2-3 series efectivas.");
+if(sh.length)r.push("Tus prioridades quedaron cortas: "+sh.map(g=>g.k+" "+f1(g.e)+" de "+g.t).join(", ")+". Revisa que las series lleguen al RPE y al rango de reps, si no, no cuentan.");
+if(hi.length)r.push("Pasaste el máximo recuperable (MRV) en "+hi.map(g=>g.k+" "+f1(g.e)+"/"+g.mrv).join(", ")+". Quita 2-4 series: más volumen ya no suma músculo y te fatiga.");
+const sta=T.X.filter(x=>x.st);if(sta.length)r.push("Estancados: "+sta.slice(0,4).map(x=>x.n).join(", ")+". Prueba subir repeticiones antes que peso, o cambia a una variante parecida.");
+if(T.sl!=null&&T.sl<7)r.push("Dormiste "+T.sl.toFixed(1)+" h de promedio. Con menos de 7 h se recupera y crece peor: es lo más barato de mejorar.");
+if(!P.dl&&P.mw===P.L&&T.fa>1)r.push("Última semana del mesociclo con fatiga alta: la próxima toca descarga (mitad de series, mismo peso).");
+if(!o.cur)r.push("No hay medidas de esta semana. Mídete el domingo en ayunas (cintura, cadera, cuello, hombros, pecho, bíceps y muslo).");
+if(o.cur&&!(anS().alt>0)&&o.cur.grasa==null)r.push("Pon tu estatura arriba para estimar tu % de grasa con la cintura y el cuello.");
+return r}
+const anCol=t=>t==="ok"?"var(--ok)":t==="wa"?"var(--wa)":t==="bad"?"var(--bad)":"var(--mut)";
+const anDl=(x,n,u,good)=>x==null?"–":`<b style="color:${good==null||Math.abs(x)<.05?"var(--fg)":(x>0)===good?"var(--ok)":"var(--wa)"}">${sg2(x,n)}${u||""}</b>`;
+function rAna(){const el=$("anb");if(!el)return;anS();if(!anW)anW=anDef();const s=anW,cs=sunOf(today),o=anComp(s),T=anTrain(s),P=o.P,R=anRate(P.ph);
+let h=`<div class="wn"><button class="ib" aria-label="Semana anterior" onclick="anW=add(anW,-7);rAna()">‹</button><div style="text-align:center"><b style="font-size:17px">${fd(s)} – ${fd(add(s,6))}</b><small>${s===cs?"Semana en curso":s===add(cs,-7)?"Semana pasada":"Semana del "+fd(s)}</small></div><button class="ib" aria-label="Semana siguiente" ${s>=cs?"disabled":""} onclick="anW=add(anW,7);rAna()">›</button></div>`;
+h+=`<div class="card"><small style="text-align:left">${esc(P.n)} · semana ${P.mw} de ${P.L} del mesociclo${P.dl?" · descarga":""}</small></div>`;
+// Composición
+h+=`<h2>Cuerpo</h2><div class="card" style="border:2px solid ${o.v?anCol(o.v[2]):"var(--bd)"}">${o.v?`<b style="font-size:18px;color:${anCol(o.v[2])}">${esc(o.v[0])}</b><small style="text-align:left;margin-top:4px;color:var(--fg)">${esc(o.v[1])}</small>`:`<small style="text-align:left">${!o.cur?"Sin medidas esta semana.":!o.prev?"Primera medición: la comparación llega la próxima semana.":"Falta el peso de alguna de las dos semanas."}</small>`}</div>`;
+h+=`<div class="g" style="margin-top:10px"><div class="k"><b>${o.w.a!=null?o.w.a.toFixed(1):"–"}</b>peso promedio en ayunas (${o.w.c} días)</div><div class="k"><b style="font-size:22px">${o.dw!=null?anDl(o.dw,2," kg",null):"–"}</b>${o.rate!=null?o.rate.toFixed(2)+"% vs. semana anterior · ideal "+R[0]+" a "+R[1]+"%":"vs. semana anterior"}</div>`;
+if(o.w.sa!=null||o.w.sn!=null)h+=`<div class="k"><b style="font-size:20px">${o.w.sa??"–"} · ${o.w.sn??"–"}</b>sábado: ayunas · noche${o.w.sa!=null&&o.w.sn!=null?" ("+sg2(o.w.sn-o.w.sa)+" kg en el día)":""}</div>`;
+if(o.bf!=null)h+=`<div class="k"><b>${o.bf.toFixed(1)}%</b>grasa${o.bfN?" estimada":""}${o.pbf!=null?" · "+sg2(o.bf-o.pbf)+" pts":""}</div>`;
+h+=`</div>`;
+if(o.dl!=null)h+=`<div class="card" style="margin-top:10px"><small style="text-align:left;color:var(--fg)">Desde la medición anterior: masa magra ${anDl(o.dl,1," kg",true)} · grasa ${anDl(o.df,1," kg",false)}</small></div>`;
+if(o.cur){const rows=ANK.filter(([k])=>k!=="grasa"&&anMv(o.cur,k)!=null);const hc=anMv(o.cur,"hombros"),wc=anMv(o.cur,"cintura");
+h+=`<details class="card" style="margin-top:10px"><summary style="padding:4px 0">Medidas del ${fd(o.cur.d)}${o.prev?" vs. "+fd(o.prev.d):""}</summary>${rows.map(([k,n])=>`<div class="row"><span>${n}</span><span>${anMv(o.cur,k).toFixed(1)} cm ${o.d[k]!=null?anDl(o.d[k],1,"",k==="cintura"||k==="cadera"?false:k==="cuello"?null:true):""}</span></div>`).join("")}
+${hc&&wc?`<small style="text-align:left;margin-top:8px">Hombros ÷ cintura: <b style="color:var(--fg)">${(hc/wc).toFixed(2)}</b> (la «V» ideal ronda 1.6; sube si crecen hombros o baja la cintura).</small>`:""}</details>`}
+if(!(anS().alt>0))h+=`<div class="card" style="margin-top:10px"><label>Tu estatura (cm), para estimar el % de grasa<input type="number" inputmode="decimal" id="analt" placeholder="175"></label><button class="btn s" onclick="anAlt()">Guardar</button></div>`;
+// Entrenamiento
+const c=T.c,p=T.p,pc=x=>x.st==="hi"?"var(--bad)":x.st==="lo"?"var(--bad)":x.st==="sh"?"var(--wa)":"var(--ok)";
+h+=`<h2>Entrenamiento</h2><div class="g"><div class="k"><b>${f1(c.g?GN.reduce((t,k)=>t+c.g[k].e,0):0)}</b>series efectivas (${T.days} días)</div><div class="k"><b style="font-size:22px">${Math.round(c.t).toLocaleString("es")}</b>kg de tonelaje${p.t?" · "+sg2((c.t-p.t)/p.t*100,0)+"%":""}</div><div class="k"><b>${c.r?c.r.toFixed(1):"–"}</b>RPE medio${p.r?" (antes "+p.r.toFixed(1)+")":""}</div></div>`;
+h+=`<div class="card" style="margin-top:10px">${T.gs.length?T.gs.map(g=>`<div class="row"><span><b>${esc(g.k)}</b>${g.p===1?' <span class="chip">prioridad</span>':""}<small style="text-align:left">objetivo ${g.t} · MEV ${g.mev} · MRV ${g.mrv}${g.pe?" · antes "+f1(g.pe):""}</small></span><span class="pill" style="background:${pc(g)};color:#fff">${f1(g.e)}</span></div>`).join(""):"<small>Sin series esta semana.</small>"}</div>`;
+const up=T.X.filter(x=>x.d>.5).sort((a,b)=>b.pc-a.pc),dn=T.X.filter(x=>x.d<-.5).sort((a,b)=>a.pc-b.pc);
+if(up.length||dn.length)h+=`<details class="card" style="margin-top:10px"><summary style="padding:4px 0">Fuerza: ${up.length} suben, ${dn.length} bajan (1RM estimado)</summary>${up.concat(dn).map(x=>`<div class="row"><span>${esc(x.n)}${x.st?' <span class="chip" style="color:var(--wa)">Estancado</span>':""}</span>${anDl(x.pc,1,"%",true)}</div>`).join("")}</details>`;
+const fk=Object.keys(T.fb);if(fk.length)h+=`<div class="card" style="margin-top:10px"><b>Bloque de fuerza</b>${fk.map(k=>{const b=T.fb[k],mx=FZL[k]?fzMx(k):null;return `<div class="row"><span>${esc(FZL[k]?fzNm(k):k)}<small style="text-align:left">mejor serie ${b.x.kg}×${b.x.reps} @${b.x.rpe}</small></span><span>${Math.round(b.v)} kg${mx?" · "+Math.round(b.v/mx*100)+"% de tu marca":""}</span></div>`}).join("")}</div>`;
+h+=`<div class="g" style="margin-top:10px"><div class="k"><b style="color:${T.sl==null?"var(--mut)":T.sl>=7?"var(--ok)":T.sl>=6?"var(--wa)":"var(--bad)"}">${T.sl!=null?T.sl.toFixed(1)+" h":"–"}</b>sueño medio (${T.sn} noches)</div><div class="k"><b>${T.fa.toFixed(2)}</b>fatiga acumulada</div></div>`;
+// Propuestas
+const pr=anProps(o,T);h+=`<h2>Propuestas</h2><div class="card">${pr.length?pr.map(t=>`<div class="row"><span style="color:var(--fg)">• ${esc(t)}</span></div>`).join(""):"<small>Todo en su sitio esta semana. Sigue igual.</small>"}</div>`;
+// Claude
+h+=`<h2>Análisis de Claude</h2>`+anAiBox(s);el.innerHTML=h}
+function anAlt(){const v=+$("analt").value;if(!(v>120&&v<230)){toast("Escribe tu estatura en cm, por ejemplo 175");return}anS().alt=v;sv()}
+// Texto con los datos de la semana para Claude
+function anTxt(s){const o=anComp(s),T=anTrain(s),P=o.P,R=anRate(P.ph),L=[];
+L.push(`Semana: ${s} (domingo) a ${add(s,6)} (sábado). Hoy: ${today}.`);
+L.push(`Bloque: ${P.n} (${PH[P.ph][2]}), semana ${P.wp} del bloque, semana ${P.mw} de ${P.L} del mesociclo${P.dl?", semana de descarga":""}. Ritmo de peso ideal en esta fase: ${R[0]} a ${R[1]}% por semana.`);
+if(anS().alt)L.push(`Estatura: ${anS().alt} cm.`);
+L.push("\nPESO (promedio semanal en ayunas; se pesa a diario, el sábado en ayunas y de noche):");
+for(let i=7;i>=0;i--){const ws=add(s,-7*i),w=anWt(ws);if(w.a!=null)L.push(`- ${ws}: ${w.a.toFixed(2)} kg (${w.c} días)${w.n!=null?", noche "+w.n.toFixed(2):""}${w.sa!=null?", sábado ayunas "+w.sa:""}${w.sn!=null?", sábado noche "+w.sn:""}`)}
+L.push("\nMEDIDAS (cm, se mide los domingos; pares = promedio derecho/izquierdo):");
+anMs().filter(x=>x.d<=add(s,6)).slice(-6).forEach(e=>L.push(`- ${e.d}: `+ANK.filter(([k])=>anMv(e,k)!=null).map(([k,n])=>n+" "+anMv(e,k).toFixed(1)).join(", ")+(anBf(e)!=null?`, grasa estimada (Marina EE. UU.) ${anBf(e).toFixed(1)}%`:"")));
+if(o.v)L.push(`Lectura automática de la app: ${o.v[0]}. ${o.v[1]}`);
+if(o.dl!=null)L.push(`Cambio estimado desde la medición anterior: masa magra ${sg2(o.dl)} kg, grasa ${sg2(o.df)} kg.`);
+L.push("\nENTRENAMIENTO (hipertrofia; series efectivas = dentro del rango de reps y RPE del grupo):");
+L.push(`Días entrenados: ${T.days}. Series efectivas totales: ${f1(GN.reduce((t,k)=>t+T.c.g[k].e,0))} (semana anterior ${f1(GN.reduce((t,k)=>t+T.p.g[k].e,0))}). Tonelaje ${Math.round(T.c.t)} kg (antes ${Math.round(T.p.t)}). RPE medio ${T.c.r?T.c.r.toFixed(1):"–"}. Fatiga acumulada ${T.fa.toFixed(2)}.`);
+T.gs.forEach(g=>L.push(`- ${g.k} (prioridad ${g.p}): ${f1(g.e)} efectivas de ${f1(g.n)} hechas; objetivo ${g.t}, MEV ${g.mev}, MRV ${g.mrv}; semana anterior ${f1(g.pe)}.`));
+if(T.X.length)L.push("1RM estimado vs. la última vez (4 semanas): "+T.X.map(x=>`${x.n} ${sg2(x.pc)}%${x.st?" (estancado)":""}`).join("; "));
+const m=add(s,1),ses=S.log.filter(x=>x.w===m&&!x.wu).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.id-b.id),by={};ses.forEach(x=>{const k=x.d+" "+x.ex;(by[k]=by[k]||[]).push(x)});
+if(ses.length){L.push("Series de la semana (kg×reps @RPE):");Object.keys(by).forEach(k=>L.push(`- ${k}: `+by[k].map(x=>(x.sets>1?x.sets+"×(":"")+x.kg+"×"+x.reps+"@"+x.rpe+(x.sets>1?")":"")).join(", ")))}
+const fk=Object.keys(T.fb);if(fk.length)L.push("Bloque de fuerza aparte (SBD, toma de marcas el 27 feb): "+fk.map(k=>`${FZL[k]?fzNm(k):k} mejor ${T.fb[k].x.kg}×${T.fb[k].x.reps}@${T.fb[k].x.rpe}`).join("; "));
+L.push(`\nRECUPERACIÓN: sueño medio ${T.sl!=null?T.sl.toFixed(1)+" h":"sin datos"} (${T.sn} noches, ${T.s6} con menos de 6.5 h).`);
+return L.join("\n")}
+const ANSYS=`Eres el entrenador personal dentro de la app «Mi entrenamiento». El usuario es un hombre que dejó el powerlifting y ahora hace hipertrofia por bloques y mesociclos; sus prioridades son brazos, deltoides, glúteos e isquios, luego pecho y espalda. Mantiene aparte un bloque de fuerza SBD.
+Con los datos de la semana escribe un análisis detallado y honesto, en español, con frases claras:
+## Composición corporal: cruza el peso promedio semanal con las medidas. Explica si está en déficit, mantenimiento o superávit, y si gana músculo, grasa o ambos (cintura y cadera frente a hombros, pecho, brazos y muslos; % de grasa si lo hay). Recuerda que la cinta tiene ±0.5 cm de error y que una semana sola no es tendencia: usa el historial.
+## Entrenamiento: volumen por grupo frente al objetivo de la fase y semana del mesociclo, progresión de cargas, RPE y fatiga. ¿Está el bloque cumpliendo su propósito?
+## Recuperación: sueño y fatiga.
+## Propuestas para la próxima semana: 3 a 6 acciones concretas (calorías aproximadas, series por grupo, ejercicios, descarga) ordenadas por importancia. Si todo va bien, dilo y no inventes cambios.
+Sin introducciones ni despedidas. Máximo unas 450 palabras.`;
+function anFmt(t){return esc(t).split("\n").map(l=>{l=l.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");if(/^#+\s/.test(l))return `<b style="display:block;margin-top:10px;font-size:16px">${l.replace(/^#+\s*/,"")}</b>`;if(/^\s*[-•*]\s/.test(l))return `<div style="margin:3px 0 3px 4px">• ${l.replace(/^\s*[-•*]\s*/,"")}</div>`;return l.trim()?`<div style="margin:4px 0">${l}</div>`:""}).join("")}
+function anAiBox(s){const r=anS().r[s],P=anP[s]||{},k=aiKey();let h=`<div class="card" style="border:2px solid var(--ac)">`;
+if(P.busy)return h+`<small>Claude está analizando tu semana…</small></div>`;
+if(r)h+=`<div style="color:var(--fg);font-size:15px;line-height:1.45">${anFmt(r.txt)}</div><small style="text-align:left;margin-top:8px">Escrito el ${fd(r.t.slice(0,10))}. Si añadiste datos después, pídelo de nuevo.</small>`;
+else h+=`<small style="text-align:left">Claude lee los datos de esta semana y te da su punto de vista con propuestas.</small>`;
+if(P.err)h+=`<small style="text-align:left;color:var(--bad);margin-top:6px">${esc(P.err)}</small>`;
+if(P.man)h+=`<small style="text-align:left;margin-top:8px;color:var(--fg)">1. Toca «Copiar instrucciones» y pégalas en un chat de Claude.<br>2. Copia su respuesta, pégala abajo y toca «Guardar».</small><button class="btn s" onclick="anCopy()">Copiar instrucciones</button><textarea id="anpt" rows="4" style="margin-top:8px" placeholder="Pega aquí la respuesta de Claude"></textarea><button class="btn s" onclick="anSave()">Guardar</button> <button class="btn s" onclick="delete anP[anW];rAna()">Cancelar</button>`;
+else h+=`<button class="btn" style="width:100%" onclick="anRun()">${r?"Pedir de nuevo":"Pedir análisis a Claude"}</button>${k?"":'<small style="margin-top:6px">Sin clave de la API se hace copiando y pegando con la app de Claude.</small>'}`;
+return h+`</div>`}
+async function anCopy(){const t=ANSYS+"\n\nDATOS DE LA SEMANA:\n"+anTxt(anW);try{await navigator.clipboard.writeText(t);toast("Instrucciones copiadas. Pégalas en Claude.")}catch(e){const a=$("anpt");if(a){a.value=t;a.select()}toast("Selecciona el texto y cópialo")}}
+function anSave(){const a=$("anpt"),t=(a&&a.value||"").trim();if(t.length<40){toast("Pega la respuesta completa de Claude");return}anS().r[anW]={t:new Date().toISOString(),txt:t.slice(0,8000)};delete anP[anW];sv()}
+async function anRun(){const s=anW,key=aiKey();if(!key){anP[s]={man:1};rAna();return}anP[s]={busy:1};rAna();
+try{const mod=await import(AISDK),A=mod.default||mod.Anthropic,cl=new A({apiKey:key,dangerouslyAllowBrowser:true}),req={model:AIM,max_tokens:6000,output_config:{effort:"medium"},system:ANSYS,messages:[{role:"user",content:"DATOS DE LA SEMANA:\n"+anTxt(s)}]};let m;
+try{m=await cl.beta.messages.create(Object.assign({betas:["server-side-fallback-2026-07-01"],fallbacks:"default"},req))}catch(e){if(e&&e.status===400&&!/credit/i.test(e.message||""))m=await cl.messages.create(req);else throw e}
+if(m.stop_reason==="refusal")throw new Error("Claude no quiso responder.");const tx=m.content.filter(b=>b.type==="text").map(b=>b.text).join("").trim();if(!tx)throw new Error("Respuesta vacía.");
+anS().r[s]={t:new Date().toISOString(),txt:tx.slice(0,8000)};delete anP[s];sv()}catch(e){anP[s]={err:aiErr(e)};rAna()}}
+</script><script>
 const BASEG=["Deltoides","Bíceps","Tríceps","Glúteos","Isquios","Pectoral","Espalda","Cuádriceps","Gemelos","Trapecio","Core"];let GN=[...BASEG];const VER=2;
 const GR={"Cuádriceps":[6,20,7],"Isquios":[6,20,7],"Glúteos":[6,20,7],"Pectoral":[4,20,7],"Espalda":[6,20,7],"Deltoides":[8,20,8],"Bíceps":[8,15,8],"Tríceps":[8,20,8],"Trapecio":[8,20,8],"Gemelos":[8,20,8],"Core":[8,20,8]};
 const GD={"Deltoides":[6,16,22,26,1],"Bíceps":[8,14,20,26,1],"Tríceps":[6,10,14,18,1],"Glúteos":[4,4,12,16,1],"Isquios":[6,10,16,20,1],"Pectoral":[10,12,20,22,2],"Espalda":[10,14,22,25,2],"Cuádriceps":[8,12,18,20,3],"Gemelos":[8,12,16,20,3],"Trapecio":[4,12,20,26,3],"Core":[4,16,20,25,3]};
@@ -434,7 +575,7 @@ const mk=()=>{const g={};GN.forEach(k=>{const a=GD[k];g[k]={mev:a[0],lo:a[1],hi:
 let S=mk(),wk=mon(today),tab="reg",ck=[0,0,0,0,0],cm="peso",cd=null,cwv=null;
 try{const r=localStorage.getItem("tl3")||localStorage.getItem("tl2")||localStorage.getItem("tl1");if(r){const o=JSON.parse(r),m={Pecho:"Pectoral",Hombros:"Deltoides",Abdomen:"Core"};
 if(Array.isArray(o.log))S.log=o.log.map(x=>Object.assign(x,{g:m[x.g]||x.g}));
-["g","pw","L","blk","dl","bd","hide","ck2","lim","cg","phh","tomb","xd","uc","pal","rest","rto","ord","pln","rx","mv","fz","ver"].forEach(k=>{if(o[k]!==undefined)S[k]=o[k]});if(Array.isArray(o.rt))S.rt=o.rt.map(d=>({n:d.n}));if(o.cfg&&o.cfg.rpe)S.cfg=o.cfg;if((o.ver||1)<VER)localStorage.setItem("tl3bak",r)}}catch(e){}
+["g","pw","L","blk","dl","bd","hide","ck2","lim","cg","phh","tomb","xd","uc","pal","rest","rto","ord","pln","rx","mv","fz","ana","ver"].forEach(k=>{if(o[k]!==undefined)S[k]=o[k]});if(Array.isArray(o.rt))S.rt=o.rt.map(d=>({n:d.n}));if(o.cfg&&o.cfg.rpe)S.cfg=o.cfg;if((o.ver||1)<VER)localStorage.setItem("tl3bak",r)}}catch(e){}
 let lastPull=0,DBC=null,lastDocs={},syncT=null,pushing=false,again=false,cst="Sin conexión a la nube";
 const LOCAL=!(window.claude&&window.claude.use);if(LOCAL)cst="Guardado en este iPhone";
 const FB={on:false,auth:null,db:null,user:null,busy:false,err:""};
@@ -447,7 +588,7 @@ const bkAge=()=>{let t=0;try{t=+localStorage.getItem("tl3lastbk")||0}catch(e){}r
 const ui=()=>{const e=document.getElementById("cls");if(e)e.textContent=cst;const bl=document.getElementById("bkl");if(bl){const g=bkAge();bl.textContent=g==null?"Aún no guardaste ninguna copia.":"Última copia: "+(g===0?"hoy":g===1?"ayer":"hace "+g+" días")+"."}const d=document.getElementById("cdot");if(d){rAcct();if(LOCAL&&!DBC){d.innerHTML=FB.on?`<i class="dt" style="background:var(--wa)"></i>${/Conectando/.test(cst)?"Conectando":"Sin cuenta"}`:`<i class="dt" style="background:var(--ok)"></i>En este iPhone`;return}const on=/^(Sincronizado|Conectado)/.test(cst),cn=/Conectando/.test(cst);d.innerHTML=`<i class="dt" style="background:var(--${on?"ok":cn?"wa":"mu"})"></i>${on?"Nube conectada":cn?"Conectando":"Sin nube"}`}};
 function bkNote(){if(LOCAL&&!S.log.length)return `<div class="card" style="margin-top:10px;border:2px solid var(--ac)"><b>¿Vienes de la app de Claude?</b><small style="margin-top:4px;color:var(--fg)">Allí ve a Bloques → Copia de seguridad y toca «Copiar todo». Vuelve aquí y toca «Pegar mis datos».</small><button class="btn" style="width:100%" onclick="bkPaste()">Pegar mis datos</button><button class="btn s" onclick="$('bkfi').click()">Usar un archivo de copia</button>${FB.on&&!FB.user?`<small style="margin-top:10px">¿Ya guardaste tus datos en tu cuenta de Google?</small><button class="btn s" onclick="fbIn()">Entrar con Google</button>`:""}</div>`;if(!LOCAL||!S.log.length)return"";if(FB.on&&!FB.user){let no=0;try{no=+localStorage.getItem("tl3gno")||0}catch(e){}if(no)return""}if(FB.on&&!FB.user)return `<div class="card" style="margin-top:10px;border:2px solid var(--ac)"><b>Guarda tus datos en tu cuenta de Google</b><small style="margin-top:4px;color:var(--fg)">Así no los pierdes si borras la app o cambias de teléfono. La primera vez se suben los datos que ya tienes aquí.</small><button class="btn" style="width:100%" onclick="fbIn()"${FB.busy?" disabled":""}>${FB.busy?"Abriendo Google…":"Entrar con Google"}</button>${FB.err?`<small style="margin-top:6px;color:var(--bad)">${esc(FB.err)}</small>`:""}<button class="btn s" onclick="try{localStorage.setItem('tl3gno','1')}catch(e){}render()">Ahora no</button></div>`;if(FB.user)return"";const g=bkAge();if(g!=null&&g<7)return"";return `<div class="card" style="margin-top:10px;border-left:5px solid var(--wa)"><small style="color:var(--fg)">${g==null?"Aún no guardaste una copia de tus datos.":"Tu última copia es de hace "+g+" días."} Guárdala por si cambias de teléfono o borras la app.</small><button class="btn s" onclick="bkSave()">Guardar copia ahora</button></div>`}
 const nowS=()=>new Date().toLocaleTimeString("es",{hour:"2-digit",minute:"2-digit"});
-function splitDocs(){const d={cfg:{cfg:S.cfg,g:S.g,pw:S.pw,L:S.L,blk:S.blk,dl:S.dl,hide:S.hide,rt:S.rt,lim:S.lim,cg:S.cg,phh:S.phh,tomb:S.tomb,xd:S.xd,uc:S.uc,pal:S.pal,rest:S.rest,rto:S.rto,ord:S.ord,pln:S.pln||null,rx:S.rx||{},mv:S.mv||{},ver:VER},bd:{list:S.bd},ck2:{list:S.ck2},fz:{fz:S.fz||{}}},m={};
+function splitDocs(){const d={cfg:{cfg:S.cfg,g:S.g,pw:S.pw,L:S.L,blk:S.blk,dl:S.dl,hide:S.hide,rt:S.rt,lim:S.lim,cg:S.cg,phh:S.phh,tomb:S.tomb,xd:S.xd,uc:S.uc,pal:S.pal,rest:S.rest,rto:S.rto,ord:S.ord,pln:S.pln||null,rx:S.rx||{},mv:S.mv||{},ana:S.ana||{},ver:VER},bd:{list:S.bd},ck2:{list:S.ck2},fz:{fz:S.fz||{}}},m={};
 S.log.forEach(x=>{const k=x.d.slice(0,7);(m[k]=m[k]||[]).push(x)});Object.keys(lastDocs).forEach(k=>{if(k.slice(0,4)==="log-"&&!m[k.slice(4)])m[k.slice(4)]=[]});
 Object.keys(m).forEach(k=>d["log-"+k]={list:m[k]});return d}
 function qs(){if(!DBC)return;clearTimeout(syncT);syncT=setTimeout(push,1500)}
@@ -462,7 +603,7 @@ let flag="0",dirty="1";try{flag=localStorage.getItem("tl3sync")||"0";dirty=local
 if(Object.keys(c).length){const tb=new Set([...(S.tomb||[]),...((c.cfg&&c.cfg.tomb)||[])]);const lg=[];Object.keys(c).forEach(k=>{if(k.slice(0,4)==="log-"&&Array.isArray(c[k].list))c[k].list.forEach(x=>{if(okE(x))lg.push(x)})});lg.splice(0,lg.length,...spl(lg));
 const un=flag!=="1"||dirty==="1",bd=(c.bd&&Array.isArray(c.bd.list)?c.bd.list:[]).filter(okD),ck=(c.ck2&&Array.isArray(c.ck2.list)?c.ck2.list:[]).filter(okD);
 if(un){const ids=new Set(lg.map(x=>x.id));S.log.forEach(x=>{if(!ids.has(x.id))lg.push(x)});const bs=new Set(bd.map(x=>x.d));S.bd.forEach(x=>{if(!bs.has(x.d))bd.push(x)});const cs=new Set(ck.map(x=>x.d));S.ck2.forEach(x=>{if(!cs.has(x.d))ck.push(x)})}
-S.log=lg.filter(x=>!tb.has(x.id));S.tomb=[...tb].slice(-500);if(c.fz&&c.fz.fz&&typeof c.fz.fz==="object"){const cf=c.fz.fz,lf=(S.fz&&Array.isArray(S.fz.log))?S.fz.log:[],fl=(Array.isArray(cf.log)?cf.log:[]).filter(x=>x&&typeof x.kg==="number"&&typeof x.d==="string"&&typeof x.ex==="string");if(un){const fi=new Set(fl.map(x=>x.id));lf.forEach(x=>{if(!fi.has(x.id))fl.push(x)})}S.fz=Object.assign({},dirty==="1"&&flag==="1"?(S.fz||cf):cf,{log:fl.filter(x=>!tb.has(x.id))})}S.bd=bd;S.ck2=ck;if(c.cfg&&!(dirty==="1"&&flag==="1"))["cfg","g","pw","L","blk","dl","hide","rt","lim","cg","phh","xd","uc","pal","rest","rto","ord","pln","rx"].forEach(k=>{if(c.cfg[k]!==undefined)S[k]=c.cfg[k]});S.mv=c.cfg.mv||{}}
+S.log=lg.filter(x=>!tb.has(x.id));S.tomb=[...tb].slice(-500);if(c.fz&&c.fz.fz&&typeof c.fz.fz==="object"){const cf=c.fz.fz,lf=(S.fz&&Array.isArray(S.fz.log))?S.fz.log:[],fl=(Array.isArray(cf.log)?cf.log:[]).filter(x=>x&&typeof x.kg==="number"&&typeof x.d==="string"&&typeof x.ex==="string");if(un){const fi=new Set(fl.map(x=>x.id));lf.forEach(x=>{if(!fi.has(x.id))fl.push(x)})}S.fz=Object.assign({},dirty==="1"&&flag==="1"?(S.fz||cf):cf,{log:fl.filter(x=>!tb.has(x.id))})}S.bd=bd;S.ck2=ck;if(c.cfg&&!(dirty==="1"&&flag==="1"))["cfg","g","pw","L","blk","dl","hide","rt","lim","cg","phh","xd","uc","pal","rest","rto","ord","pln","rx","ana"].forEach(k=>{if(c.cfg[k]!==undefined)S[k]=c.cfg[k]});S.mv=c.cfg.mv||{}}
 try{localStorage.setItem("tl3sync","1")}catch(e){}DBC=col;lastPull=Date.now();cst="Conectado a la nube";rg();mig();save();render()}
 async function conn(){try{if(!window.claude||!window.claude.use)return;cst="Conectando…";ui();const r=await Promise.all([window.claude.use("db"),window.claude.use("user")]);
 if(!r[0]||!r[1]){cst="La nube no está disponible en este momento";ui();return}const id=await r[1].id();if(!id){cst="Inicia sesión para sincronizar";ui();return}
@@ -645,7 +786,7 @@ const CAT={"Pectoral":["Press de banca","Press de banca con mancuernas","Press i
 "Aductor":["Aductor en máquina"]};
 const catG=n=>{const k=String(n).toLowerCase();for(const g in CAT)if(CAT[g].some(x=>x.toLowerCase()===k))return g;return null};
 function mig(){S.log=spl(S.log);fixNames();
-GN.forEach(k=>{const G=S.g[k],R=GR[k];if(G&&R&&G.rmin===undefined){G.rmin=R[0];G.rmax=R[1];G.rpe=R[2]}});S.phh=S.phh||[];S.tomb=S.tomb||[];if(!S.xd||typeof S.xd!=="object"||Array.isArray(S.xd))S.xd={};S.uc=S.uc?1:0;rxMig();fzMig();S.ver=VER}
+GN.forEach(k=>{const G=S.g[k],R=GR[k];if(G&&R&&G.rmin===undefined){G.rmin=R[0];G.rmax=R[1];G.rpe=R[2]}});S.phh=S.phh||[];S.tomb=S.tomb||[];if(!S.xd||typeof S.xd!=="object"||Array.isArray(S.xd))S.xd={};S.uc=S.uc?1:0;rxMig();fzMig();anS();S.ver=VER}
 function wt(k,w){const wp=wpOf(w),L=S.L,m=(wp-1)%L+1,r=S.dl.includes(w)?.5:.8+.2*(m-1)/Math.max(1,L-1);return Math.round(tgt(k)*PH[pa(w).ph][3]*r)}
 function rtOf(i){const m={};for(const x of S.log){if(x.wu)continue;const si=x.si!=null?x.si:(D(x.d).getDay()+6)%7;if(si!==i)continue;const k=x.ex.toLowerCase();(m[k]=m[k]||[]).push(x)}
 return Object.values(m).map(a=>{a.sort((p,q)=>p.d<q.d?-1:p.d>q.d?1:p.id-q.id);const ld=a[a.length-1].d,l=a.filter(x=>x.d===ld),pv=a.filter(x=>x.d<ld),pd=pv.length?pv[pv.length-1].d:null,pl=pd?pv.filter(x=>x.d===pd):[],mx=u=>Math.max(...u.map(x=>x.kg)),z=l[l.length-1];
@@ -972,8 +1113,8 @@ e.innerHTML=hd+`<div class="card"><small style="color:var(--fg)">Reparto tus ser
 +(sv0?`<div class="pr" style="align-items:center"><span class="pill ok">Plan en uso</span><button class="btn s" onclick="PRC=1;rPln()">Recalcular</button></div>`:`<button class="btn" style="width:100%" onclick="plUse()">Usar este plan</button><small style="margin-top:6px">Al usarlo, en Registrar verás cuántas series te tocan en cada ejercicio.</small>`)
 +`<details style="margin-top:12px"><summary style="padding:4px 0">¿Por qué estas series? (por grupo)</summary>${ord().filter(k=>P.g[k]&&(P.g[k].b||P.g[k].p)).map(k=>{const g=P.g[k],c=g.p>g.mrv?"bad":g.p>=g.T?"ok":"wa",dy=days.filter(i=>g.a[i]>0).map(i=>DN[i]+" "+f1(g.a[i])).join(", ");return `<div class="row" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(k)}</b><span><small style="display:inline">${f1(g.b)} →</small> <b style="color:var(--${c})">${f1(g.p)}</b> <small style="display:inline">de ${g.T}</small></span></div><small>${esc(g.why)}${dy?" Días: "+esc(dy)+".":""}</small></div>`}).join("")}<small style="margin-top:6px">Primero va la semana base, luego el plan y tu objetivo de la semana. Solo cuentan las series dentro del rango de repeticiones y RPE de cada grupo.</small></details>`
 +(W.length>1?`<details style="margin-top:4px"><summary style="padding:4px 0">Cambiar la semana base</summary><label style="margin-top:6px">Semana base<select onchange="PBW=this.value;PRC=1;rPln()">${W.map(w=>`<option value="${w}"${w===P.b?" selected":""}>Semana del ${fd(w)}</option>`).join("")}</select></label></details>`:"")+"</div>"}
-function render(){applyPal();rHead();RTC=[0,1,2,3,4,5,6].map(rtOf);document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab||(tab==="rut"&&b.dataset.t==="sem")||(tab==="his"&&b.dataset.t==="cue")));
-["reg","sem","rut","fue","his","cue","blq","aju"].forEach(t=>$(t).classList.toggle("hide",t!==tab));({reg:()=>{try{syncExSel()}catch(e){}rDash();rCi();rPn();rReg();rExc();rGm();rGday();rFicha();rPro()},sem:()=>{rSem();rBody()},rut:rRut,fue:rFz,his:rHis,cue:()=>{rCue();rPnSum()},blq:rBlq,aju:rBlq})[tab]();document.querySelectorAll(".seg button").forEach(b=>b.classList.toggle("on",b.dataset.s===tab));ui()}
+function render(){applyPal();rHead();RTC=[0,1,2,3,4,5,6].map(rtOf);document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab||(tab==="rut"&&b.dataset.t==="sem")||((tab==="his"||tab==="ana")&&b.dataset.t==="cue")));
+["reg","sem","rut","fue","his","ana","cue","blq","aju"].forEach(t=>$(t).classList.toggle("hide",t!==tab));({reg:()=>{try{syncExSel()}catch(e){}rDash();rCi();rPn();rReg();rExc();rGm();rGday();rFicha();rPro()},sem:()=>{rSem();rBody()},rut:rRut,fue:rFz,his:rHis,ana:rAna,cue:()=>{rCue();rPnSum()},blq:rBlq,aju:rBlq})[tab]();document.querySelectorAll(".seg button").forEach(b=>b.classList.toggle("on",b.dataset.s===tab));ui()}
 
 $("g").innerHTML=GN.map(k=>`<option>${k}</option>`).join("");
 $("ph").innerHTML=PH.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join("");
