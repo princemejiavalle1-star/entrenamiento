@@ -203,7 +203,7 @@ h1{font-size:22px}h2{font-size:17px;margin:22px 0 8px}.hero small{font-size:13px
 <h2>Medición semanal</h2><small id="bwk" style="margin-bottom:8px"></small>
 <details class="card"><summary style="padding:4px 0">Anotar medidas</summary><div class="g" style="margin-top:8px"><label>Fecha<input type="date" id="bdt"></label></div>
 <div class="g" id="bf" style="margin-top:10px"></div>
-<small style="margin-top:8px">Una vez por semana, mismo día, en ayunas. Cinta firme sin apretar, en la parte más ancha. Bíceps: brazo contraído. Muslo: a mitad entre cadera y rodilla. Cintura: la parte más estrecha. Puedes dejar campos vacíos.</small>
+<small style="margin-top:8px">Una vez por semana, mismo día, en ayunas. Cinta firme sin apretar, en la parte más ancha. Bíceps: brazo contraído. Muslo: a mitad entre cadera y rodilla. Cintura: la parte más estrecha. Puedes dejar campos vacíos. El % de grasa lo calcula la app con cuello, cintura y estatura.</small>
 <button class="btn" id="bsv">Guardar medición</button><span class="msg" id="bmsg"></span></details>
 <h2>Últimas mediciones</h2><div class="card" id="bl"></div>
 </section>
@@ -531,7 +531,7 @@ const pr=anProps(o,T);h+=`<h2>Propuestas</h2><div class="card">${pr.length?pr.ma
 const es=T.X.filter(x=>x.st).map(x=>estBox(x.n,1)).filter(Boolean);if(es.length)h+=`<h2>Estancados: alternativas</h2><small style="text-align:left">La línea principal es la del bloque. Si no sale el peso, elige una alternativa para la próxima sesión.</small>`+es.join("");
 // Claude
 h+=`<h2>Análisis de Claude</h2>`+anAiBox(s);el.innerHTML=h}
-function anAlt(){const v=+$("analt").value;if(!(v>120&&v<230)){toast("Escribe tu estatura en cm, por ejemplo 175");return}anS().alt=v;sv()}
+function anAlt(){const v=+$("analt").value;if(!(v>120&&v<230)){toast("Escribe tu estatura en cm, por ejemplo 175");return}anS().alt=v;bfFill();sv()}
 // Texto con los datos de la semana para Claude
 function anTxt(s){const o=anComp(s),T=anTrain(s),P=o.P,R=anRate(P.ph),L=[];
 L.push(`Semana: ${s} (domingo) a ${add(s,6)} (sábado). Hoy: ${today}.`);
@@ -583,6 +583,10 @@ const GD={"Deltoides":[6,16,22,26,1],"Bíceps":[8,14,20,26,1],"Tríceps":[6,10,1
 const DN=["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
 const RT0=["Piernas A","Push","Pull","Descanso","Piernas B","Upper","Descanso"];
 const BM=[["peso","Peso (kg)"],["pn","Peso de noche (kg)"],["grasa","% grasa"],["cuello","Cuello (cm)"],["hombros","Hombros (cm)"],["pecho","Pecho (cm)"],["cintura","Cintura (cm)"],["cadera","Cadera y glúteos (cm)"],["brazo_d","Bíceps der. (cm)"],["brazo_i","Bíceps izq. (cm)"],["antebrazo_d","Antebrazo der. (cm)"],["antebrazo_i","Antebrazo izq. (cm)"],["muslo_d","Muslo der. (cm)"],["muslo_i","Muslo izq. (cm)"],["pantorrilla_d","Pantorrilla der. (cm)"],["pantorrilla_i","Pantorrilla izq. (cm)"],["brazo","Brazo sin lado (cm)",1],["muslo","Muslo sin lado (cm)",1],["pantorrilla","Pantorrilla sin lado (cm)",1]];
+// Campos del formulario de medición semanal (el % de grasa se calcula solo)
+const BMI=()=>BM.filter(m=>m[0]!=="peso"&&m[0]!=="pn"&&m[0]!=="grasa"&&!m[2]);
+// Calcula el % de grasa (Marina EE. UU.) de cada medición con cuello y cintura; respeta los valores escritos a mano antes
+function bfFill(){S.bd.forEach(e=>{if(e.grasa!=null&&!e.bfa)return;const v=anBf(e);if(v!=null){e.grasa=Math.round(v*10)/10;e.bfa=1}else if(e.bfa){delete e.grasa;delete e.bfa}})}
 const BG=[["peso"],["pn"],["grasa"],["cuello"],["hombros"],["pecho"],["cintura"],["cadera"],["brazo_d","brazo_i","Bíceps"],["antebrazo_d","antebrazo_i","Antebrazo"],["muslo_d","muslo_i","Muslo"],["pantorrilla_d","pantorrilla_i","Pantorrilla"],["brazo"],["muslo"],["pantorrilla"]];
 const bmL=k=>(BM.find(m=>m[0]===k)||[0,k])[1],bmLeg=k=>(BM.find(m=>m[0]===k)||[])[2],bmOn=k=>S.bd.some(e=>e[k]!=null),
 bgK=g=>g.length>1?"p:"+g[0]:g[0],bgN=g=>g.length>1?g[2]+" (der. e izq.)":bmL(g[0]),bgShow=g=>!bmLeg(g[0])||bmOn(g[0]);
@@ -1001,7 +1005,7 @@ if(k==="rec")return S.ck2.map(x=>({d:x.d,v:rdy(x)}));if(k==="sue")return S.ck2.m
 if(k==="cum"||k==="vol"||k==="ton"){const o=[],f=S.log.length?S.log.reduce((a,x)=>x.w<a?x.w:a,mon(today)):mon(today);
 for(let w=f;w<=mon(today);w=add(w,7)){const c=calc(w);if(!c.n)continue;let tt=0,dn=0;GN.forEach(g=>{const t=wt(g,w);tt+=t;dn+=Math.min(c.g[g].e,t)});o.push({d:w,v:k==="cum"?Math.round(tt?dn/tt*100:0):k==="vol"?GN.reduce((a,g)=>a+c.g[g].e,0):Math.round(c.t)})}return o}
 return S.bd.filter(e=>e[k]!=null).map(e=>({d:e.d,v:e[k]}))}
-function rCue(){
+function rCue(){bfFill();{const b=$("balt");if(b&&!b.value&&anS().alt>0)b.value=anS().alt}
 const lm=[...S.bd].filter(x=>BM.some(m=>m[0]!=="peso"&&m[0]!=="pn"&&x[m[0]]!=null)).sort((a,b)=>a.d<b.d?1:-1)[0],dd=lm?Math.round((D(today)-D(lm.d))/864e5):null;
 $("bwk").textContent=!lm?"Aún no tienes mediciones. Hazte la primera esta semana.":dd>=7?"Tu última medición fue el "+fd(lm.d)+" (hace "+dd+" días). Toca medirte esta semana.":"Última medición: "+fd(lm.d)+". La próxima, a partir del "+fd(add(lm.d,7))+".";
 const sl=[...S.ck2].sort((a,b)=>a.d<b.d?-1:1).slice(-30),av=a=>a.length?a.reduce((t,x)=>t+x.h,0)/a.length:null,s7=av(sl.filter(x=>x.d>=add(today,-6))),s30=av(sl),g14=sl.filter(x=>x.d>=add(today,-13)),ok14=g14.filter(x=>x.h>=7).length;
@@ -1146,7 +1150,7 @@ function render(){applyPal();rHead();RTC=[0,1,2,3,4,5,6].map(rtOf);document.quer
 
 $("g").innerHTML=GN.map(k=>`<option>${k}</option>`).join("");
 $("ph").innerHTML=PH.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join("");
-$("bf").innerHTML=BM.filter(m=>m[0]!=="peso"&&m[0]!=="pn"&&!m[2]).map(m=>`<label>${m[1]}<input type="number" step="0.1" min="0" inputmode="decimal" id="m_${m[0]}"></label>`).join("");
+$("bf").innerHTML=BMI().map(m=>`<label>${m[1]}<input type="number" step="0.1" min="0" inputmode="decimal" id="m_${m[0]}"></label>`).join("")+`<label>Estatura (cm)<input type="number" step="0.1" min="0" inputmode="decimal" id="balt"></label>`;
 $("bm").innerHTML=BG.filter(g=>!bmLeg(g[0])).map(g=>`<option value="${bgK(g)}">${esc(bgN(g))}</option>`).join("");
 $("d").value=today;$("bdt").value=today;
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
@@ -1161,11 +1165,11 @@ const nb=bestE(ex),rec=pb&&nb>pb+.01?`<small style="margin-top:6px;color:var(--o
 const rw=rows.filter(x=>!x.wu),si0=+$("si").value,nx=(()=>{const L=rtOf(si0);for(let j=0;j<L.length;j++){const e=L[j];if(e.n.toLowerCase()===ex.toLowerCase())continue;const h=S.log.filter(x=>x.d===d&&!x.wu&&x.ex.toLowerCase()===e.n.toLowerCase()).reduce((a,x)=>a+sn(x),0);if(h<e.s)return{j,n:e.n}}return null})(),nxb=nx?`<button class="btn" type="button" style="width:100%" onclick="fill(${si0},${nx.j})">Siguiente: ${esc(nx.n)}</button>`:`<small style="margin-top:8px;color:var(--ok)"><b>Hiciste todos los ejercicios de esta sesión.</b></small><button class="btn s" type="button" onclick="document.getElementById('hoy').scrollIntoView({behavior:'smooth'})">Ver la sesión</button>`;
 $("msg").textContent="Guardado.";{const ids=rows.map(x=>x.id);toast("Ejercicio guardado",()=>{S.log=S.log.filter(x=>ids.indexOf(x.id)<0);S.tomb=(S.tomb||[]).concat(ids).slice(-500);sv()})}$("rsm").innerHTML=`<h2>Resumen de «${esc(ex)}»</h2><div class="card">`+(rw.length?`<small style="color:var(--fg)">${esc(sumAny(rw))}</small>`+whyAny(rw).map(w=>`<small style="margin-top:6px">${esc(w)}</small>`).join("")+`<small style="margin-top:6px;color:var(--ac)">${esc(vsP(ex,d,rw))}</small>`:`<small>Guardaste solo series de calentamiento.</small>`)+`${rec}${np}${gz}${nxb}</div>`;
 $("ex").value="";SR=[{kg:"",reps:"",rpe:8}];rSr();render();setTimeout(()=>{$("rsm").scrollIntoView({behavior:"smooth"})},80)};
-$("bsv").onclick=()=>{const d=$("bdt").value||today,BW=BM.filter(m=>m[0]!=="peso"&&!m[2]);let e=S.bd.find(x=>x.d===d),any=0;if(!e){e={d};S.bd.push(e)}
+$("bsv").onclick=()=>{const d=$("bdt").value||today,BW=BMI(),al=parseFloat($("balt").value);if(!isNaN(al)){if(!(al>120&&al<230)){$("bmsg").textContent="Escribe tu estatura en cm, por ejemplo 175.";return}anS().alt=al}let e=S.bd.find(x=>x.d===d),any=0;if(!e){e={d};S.bd.push(e)}
 BW.forEach(m=>{const v=parseFloat($("m_"+m[0]).value);if(!isNaN(v)){S.bd.forEach(x=>{if(x!==e&&mon(x.d)===mon(d))delete x[m[0]]});e[m[0]]=v;any=1}});
-S.bd=S.bd.filter(x=>Object.keys(x).length>1);
-if(!any){$("bmsg").textContent="Escribe al menos una medida.";return}
-BW.forEach(m=>$("m_"+m[0]).value="");$("bmsg").textContent="Guardado.";sv()};
+if(!any){S.bd=S.bd.filter(x=>Object.keys(x).length>1);$("bmsg").textContent="Escribe al menos una medida.";return}
+bfFill();S.bd=S.bd.filter(x=>Object.keys(x).length>1);
+BW.forEach(m=>$("m_"+m[0]).value="");$("bmsg").textContent=e.grasa!=null&&e.bfa?"Guardado. Tu % de grasa estimado: "+e.grasa+"%.":anS().alt>0?"Guardado. Para calcular tu % de grasa anota cuello y cintura.":"Guardado. Pon tu estatura para calcular tu % de grasa.";sv()};
 $("bm").onchange=()=>{cm=$("bm").value;rCue()};
 $("pw").onclick=()=>{wk=add(wk,-7);render()};$("nw").onclick=()=>{wk=add(wk,7);render()};
 $("ph").onchange=()=>{S.blk.ph=+$("ph").value;sv()};
