@@ -345,7 +345,8 @@ const FZ0="2026-12-21",FZM="2027-02-27",FZL={sq:"Sentadilla",bp:"Press de banca"
 const FZPH=[[0,0,"Introducción","Prueba la técnica con pesos cómodos."],[1,3,"Acumulación","Más series y repeticiones (4-5) con pesos moderados. Se construye la base y se pule la técnica."],[4,4,"Descarga","Semana suave: menos series y peso para llegar fresco al bloque pesado."],[5,8,"Intensificación","Menos repeticiones (1-3) y más peso. Cada semana un single más pesado."],[9,9,"Realización","Último single pesado del bloque, 10 a 12 días antes de la toma."],[10,10,"Pico y toma de marcas","Poco volumen para llegar descansado. Abridores el lunes y martes, toma el sábado."]];
 const fzPh=w=>FZPH.find(p=>w>=p[0]&&w<=p[1]);
 // Básico de competición por semana: [series, reps, %1RM, RPE, single pesado]
-const FZC=[[[3,3,.70,"6"]],[[4,5,.72,"6-7"]],[[4,5,.75,"7"]],[[5,4,.78,"7-8"]],[[3,3,.70,"6"]],[[1,1,.85,"7",1],[4,3,.80,"7-8"]],[[1,1,.88,"7-8",1],[4,3,.82,"8"]],[[1,1,.90,"8",1],[3,2,.85,"8"]],[[1,1,.92,"8-8.5",1],[3,2,.85,"8"]],[[1,1,.94,"8.5",1],[2,2,.82,"7"]],[[1,1,.91,"6-7",1],[2,2,.70,"5"]]];
+// Semanas 1-4: una top set con las mismas reps y luego las backoffs (mismo total de series).
+const FZC=[[[3,3,.70,"6"]],[[1,5,.75,"7",1],[3,5,.72,"6-7"]],[[1,5,.78,"7-7.5",1],[3,5,.75,"7"]],[[1,4,.81,"8",1],[4,4,.78,"7-8"]],[[1,3,.72,"6",1],[2,3,.70,"6"]],[[1,1,.85,"7",1],[4,3,.80,"7-8"]],[[1,1,.88,"7-8",1],[4,3,.82,"8"]],[[1,1,.90,"8",1],[3,2,.85,"8"]],[[1,1,.92,"8-8.5",1],[3,2,.85,"8"]],[[1,1,.94,"8.5",1],[2,2,.82,"7"]],[[1,1,.91,"6-7",1],[2,2,.70,"5"]]];
 const FZV={
 sq:[[0,3,"Sentadilla tempo 3-2-0","3 s bajando, 2 s quieto abajo y subes rápido. Te enseña a llegar armado al hoyo y salir sin rebote.",[[3,4,.60],[4,4,.62],[4,4,.65],[4,3,.68]],"6-7"],[4,4,"Sentadilla tempo 3-2-0","Descarga: mismo patrón, poco peso.",[[2,3,.60]],"5"],[5,9,"Sentadilla con pausa 2 s","2 s quieto en el hoyo sin perder la presión del abdomen. Fuerza pura para salir de abajo.",[[4,3,.72],[4,3,.74],[3,3,.76],[3,2,.78],[2,2,.75]],"7-8"]],
 dl:[[0,3,"Peso muerto con déficit (2-3 cm)","Sobre un disco de 2-3 cm: el despegue es más largo y más duro. Pecho arriba y cadera quieta hasta que la barra pase la rodilla.",[[3,3,.62],[4,4,.65],[4,4,.67],[4,3,.70]],"6-7"],[4,4,"Peso muerto con déficit (2-3 cm)","Descarga.",[[2,3,.60]],"5"],[5,9,"Peso muerto con pausa bajo la rodilla","Paras 2 s justo bajo la rodilla con la espalda neutra y terminas. Te obliga a mantener la postura.",[[3,3,.70],[3,3,.72],[3,2,.75],[3,2,.75],[2,2,.70]],"7"]],
@@ -358,6 +359,7 @@ const fr5=x=>Math.max(20,Math.round(x/5)*5),fr5d=x=>Math.max(20,Math.floor((x+1)
 // % del 1RM que es un single según el RPE (tabla RPE de 1 repetición).
 const FZPCT={6:.863,6.5:.878,7:.892,7.5:.907,8:.922,8.5:.939,9:.955,9.5:.978,10:1};
 const fzP=r=>{r=Math.max(5,Math.min(10,+r||8));const a=Math.floor(r*2)/2,b=Math.ceil(r*2)/2,pa=FZPCT[a]||(.863-(6-a)*.03),pb=FZPCT[b]||(.863-(6-b)*.03);return a===b?pa:pa+(pb-pa)*(r-a)/(b-a)};
+const fzPr=(reps,rpe)=>{const x=(+rpe||8)-((reps||1)-1);return x>=6?fzP(x):Math.max(.5,.863-(6-x)*.03)};
 function fzPl(kg){let s=(kg-20)/2;const C={20:"#1f5fbf",10:"#1f8a4c",5:"#737a88",2.5:"#2b2b2b"};let h="Por lado:";if(s<=0)return `<div class="fzp">Solo la barra</div>`;for(const p of[20,10,5,2.5])while(s>=p-.001){h+=`<i style="background:${C[p]}">${p}</i>`;s-=p}return `<div class="fzp">${h}</div>`}
 function fzMig(){const f=S.fz&&typeof S.fz==="object"&&!Array.isArray(S.fz)?S.fz:{};f.mx=Object.assign({sq:165,bp:117.5,dl:195,dlc:185},f.mx||{});if(!Array.isArray(f.log))f.log=[];f.dls=f.dls==="conv"?"conv":"sumo";S.fz=f;
 if(!S.mv)S.mv={};if(S.mv.fz1)return;S.mv.fz1=1;
@@ -373,7 +375,7 @@ if(w===10){if(di===0)out.push(cmp("sq"));if(di===1)out.push(cmp("bp"));if(di===2
 if(di===4)["sq","bp"].forEach(k=>out.push({n:fzNm(k),k,v:"comp",cue:"Activación opcional, muy ligera. Si prefieres descansar, descansa.",st:[[2,2,fzKg(k,.6),"4-5"]]}));
 if(di===5)["sq","bp","dl"].forEach(k=>out.push({n:fzNm(k),k,v:"meet",cue:"Primer intento seguro (lo harías por 3), segundo firme, tercero según cómo salió el segundo.",st:[[1,1,fr25(fzMx(k)*.91),"Intento 1"],[1,1,fr25(fzMx(k)*.96),"Intento 2"],[1,1,fr25(fzMx(k)*1.01),"Intento 3"]]}));return out}
 if(di===0)out.push(cmp("sq"));if(di===1)out.push(cmp("bp"));if(di===2)out.push(cmp("dl"));if(di===4){const a=vr("sq"),b=vr("dl");a&&out.push(a);b&&out.push(b)}if(di===5){const a=vr("bp");a&&out.push(a)}return out}
-const fzTxt=s=>`${s[0]}×${s[1]} · ${s[2]} kg · ${/Intento/.test(s[3])?s[3]:"RPE "+s[3]}${s[4]?" (single pesado)":""}`;
+const fzTxt=s=>`${s[0]}×${s[1]} · ${s[2]} kg · ${/Intento/.test(s[3])?s[3]:"RPE "+s[3]}${s[4]?(s[1]>1?" (top set)":" (single pesado)"):""}`;
 let fzW=null,fzD=null,fzV="hoy",fzEd={},fzI={};
 const fzE1=x=>x.reps>10||!(x.kg>0)?null:x.kg*(1+(x.reps+Math.max(0,10-(x.rpe||10)))/30);
 const FZPC=["var(--mu)","var(--ac)","var(--ok)","var(--wa)","var(--bad)","var(--fg)"];
@@ -381,8 +383,8 @@ const FZPC=["var(--mu)","var(--ac)","var(--ok)","var(--wa)","var(--bad)","var(--
 // sobre ese 1RM comparado con el previsto (single del plan al RPE previsto), redondeadas hacia abajo de 5 en 5.
 const fzRm=t=>{const m=String(t).match(/[\d.]+/g);return m?(m.length>1?(+m[0]+ +m[1])/2:+m[0]):null};
 const fzCap=t=>{const m=String(t).match(/[\d.]+/g);return m?+m[m.length-1]:8};
-function fzTop(x,lg){const T=x.st[0];if(!T[4]||x.st.length<2)return null;const B=x.st[1],tg=fzRm(T[3])||8,t=lg.find(z=>z.q===0),ep=T[2]/fzP(tg);
-if(!t||!(t.kg>0))return{T,B,tg,cap:fzCap(B[3]),kg:B[2],plan:B[2],t:null};const e=t.f?t.kg*.97:t.kg/fzP(t.rpe),r=Math.min(1.08,Math.max(.85,e/ep));
+function fzTop(x,lg){const T=x.st[0];if(!T[4]||x.st.length<2)return null;const B=x.st[1],tg=fzRm(T[3])||8,t=lg.find(z=>z.q===0),ep=T[2]/fzPr(T[1],tg);
+if(!t||!(t.kg>0))return{T,B,tg,cap:fzCap(B[3]),kg:B[2],plan:B[2],t:null};const tr=t.reps||T[1],e=t.f?t.kg/fzPr(tr,10)*.97:t.kg/fzPr(tr,t.rpe),r=Math.min(1.08,Math.max(.85,e/ep));
 return{T,B,tg,cap:fzCap(B[3]),kg:fr5d(B[2]*r),plan:B[2],t,e,big:Math.abs(e/ep-1)>.07}}
 const fzRows=x=>{const r=[];x.st.forEach(s=>{for(let q=0;q<s[0];q++)r.push(s)});return r};
 const fzRpe=s=>/Intento/.test(s[3])?8:parseFloat(s[3])||8;
@@ -412,8 +414,8 @@ function fzDots(dd,j,b0,n,lg){const c=lg.filter(e=>e.q>=b0&&e.q<b0+n).length;ret
 function fzWu(kg){const L=[[0,8],[.45,5],[.6,3],[.72,2],[.82,1],[.9,1]].map(([p,r])=>[p?fr5d(kg*p):20,r]).filter((z,i,A)=>i===0||(z[0]>20&&z[0]!==A[i-1][0]&&z[0]<kg));return `<details style="margin-top:4px"><summary style="font-size:14px;color:var(--mut)">Calentamiento</summary>${L.map(z=>`<div class="row"><span>${z[0]>20?z[0]+" kg":"Barra sola"}</span><b>${z[1]} ${z[1]>1?"reps":"rep"}</b></div>`).join("")}</details>`}
 function fzCardH(x,j,dd,lg){const P=fzTop(x,lg),ik=dd+"|"+j;let h="";
 if(P){const t=P.t,pk=P.T[2],kv=t?t.kg:(fzK[ik]||"");
-h+=fzWu(t?t.kg:pk)+`<div class="fzk">${pk} kg<small>× 1 · RPE ${esc(P.T[3])}</small></div>${fzPl(pk)}
-<div class="fzf"><label>Peso que hiciste<input type="number" inputmode="decimal" step="2.5" placeholder="${pk}" value="${kv}" onchange="fzTopSet('${dd}',${j},'kg',this.value)"></label><label>RPE que sentiste<select onchange="fzTopSet('${dd}',${j},'rpe',this.value)">${fzOpt(t&&t.rpe,t&&t.f,"Fallé")}</select></label></div>`;
+const mr=P.T[1]>1;h+=fzWu(t?t.kg:pk)+`<div style="margin-top:6px"><span class="fzt" style="color:var(--ac)">Top set</span></div><div class="fzk">${pk} kg<small>× ${P.T[1]} · RPE ${esc(P.T[3])}</small></div>${fzPl(pk)}
+<div class="fzf"${mr?' style="grid-template-columns:1fr 70px 1fr"':""}><label>Peso que hiciste<input type="number" inputmode="decimal" step="2.5" placeholder="${pk}" value="${kv}" onchange="fzTopSet('${dd}',${j},'kg',this.value)"></label>${mr?`<label>Reps<input type="number" inputmode="numeric" placeholder="${P.T[1]}" value="${t?t.reps:(fzK[ik+"r"]||"")}" onchange="fzTopSet('${dd}',${j},'reps',this.value)"></label>`:""}<label>RPE que sentiste<select onchange="fzTopSet('${dd}',${j},'rpe',this.value)">${fzOpt(t&&t.rpe,t&&t.f,"Fallé")}</select></label></div>`;
 if(t){const d=t.rpe-P.tg;let m,c="ok";if(t.f){m="No salió: las backoffs bajan.";c="wa"}else if(d>=.75){m=`Más pesado de lo previsto: backoffs a ${P.kg} kg (plan ${P.plan}).`;c="wa"}else if(d<=-.75)m=`Salió sobrado: backoffs a ${P.kg} kg (plan ${P.plan}).`;else m=P.kg===P.plan?"En el objetivo: backoffs con el peso del plan.":`En el objetivo: backoffs a ${P.kg} kg.`;if(P.big){m+=" Cambio grande: revisa peso y RPE.";c="wa"}h+=`<div class="fzm ${c}">${m}</div>`}
 const bl=lg.filter(e=>e.q>=1).sort((a,b)=>a.q-b.q),last=bl[bl.length-1],hard=last&&(last.f||last.rpe>=P.cap+1),dk=Math.min(fr5d(P.kg*.95),P.kg-5);
 h+=`<div class="fzbk"><b>Backoffs ${P.B[0]}×${P.B[1]} · RPE máx. ${P.cap}</b><div class="fzk">${P.kg} kg</div>${fzPl(P.kg)}${fzDots(dd,j,1,P.B[0],lg)}
@@ -422,8 +424,8 @@ let q=0;x.st.forEach(s=>{h+=`<div${q?` class="fzbk"`:""}><div class="fzk">${s[2]
 function fzLog(d,j,q,kg,reps,rpe,f){const x=fzDay(fzW,fzD)[j];S.fz.log.push({id:Date.now()+q,d,w:fzW,q,ex:x.n,k:x.k,v:x.v,kg,reps,rpe:rpe>0&&rpe<=10?rpe:8,...(f?{f:1}:{})})}
 function fzDel(e){S.tomb=(S.tomb||[]).concat(e.id).slice(-500);S.fz.log=S.fz.log.filter(z=>z.id!==e.id)}
 function fzTopSet(d,j,f,v){const x=fzDay(fzW,fzD)[j];if(!x)return;const lg=fzDone(d,x.n),t=lg.find(z=>z.q===0),ik=d+"|"+j,P=fzTop(x,lg);
-if(f==="kg"){const n=parseFloat(v);if(t){if(n>0)t.kg=n;save()}else fzK[ik]=n>0?n:"";rFz();return}
-if(!v){if(t){fzDel(t);save()}rFz();return}const kg=t?t.kg:(+fzK[ik]||P.T[2]);if(t)fzDel(t);fzLog(d,j,0,kg,1,v==="F"?10:+v,v==="F");delete fzK[ik];save();rFz();if(typeof rtStart==="function")rtStart(240)}
+if(f==="kg"||f==="reps"){const n=f==="kg"?parseFloat(v):parseInt(v,10),kk=f==="kg"?ik:ik+"r";if(t){if(n>0)t[f]=n;save()}else fzK[kk]=n>0?n:"";rFz();return}
+if(!v){if(t){fzDel(t);save()}rFz();return}const kg=t?t.kg:(+fzK[ik]||P.T[2]);if(t)fzDel(t);fzLog(d,j,0,kg,t?t.reps:(+fzK[ik+"r"]||P.T[1]),v==="F"?10:+v,v==="F");delete fzK[ik];delete fzK[ik+"r"];save();rFz();if(typeof rtStart==="function")rtStart(240)}
 function fzDot(d,j,b0,n,i){const x=fzDay(fzW,fzD)[j];if(!x)return;let lg=fzDone(d,x.n);const c=lg.filter(e=>e.q>=b0&&e.q<b0+n).length,m=c===i+1?i:i+1;
 lg.filter(e=>e.q>=b0+m&&e.q<b0+n).forEach(fzDel);
 if(m>c){const P=b0>0?fzTop(x,lg):null;let st=null,o=0;x.st.forEach(s=>{if(b0>=o&&b0<o+s[0])st=s;o+=s[0]});if(!st)return;
@@ -442,7 +444,7 @@ return `<div class="wn" style="margin-top:14px"><button class="btn s" style="mar
 <details class="card" style="margin-top:12px"><summary style="padding:4px 0">¿Por qué está armado así?</summary><small>
 Cada básico va 2 veces por semana: lunes sentadilla, martes banca y miércoles peso muerto pesados; viernes y sábado, las variantes.<br><br>
 Las variantes atacan tus puntos débiles: banca con bajada lenta y pausa larga, sentadilla con tempo y pausa en el hoyo, peso muerto con déficit y pausa bajo la rodilla.<br><br>
-Los kilos son una guía y manda el RPE. Anota el peso y el RPE de tu single: con eso se estima tu 1RM del día y las backoffs salen de ahí (más duro de lo previsto, bajan; más fácil, suben). Si la última backoff pasa el RPE máximo por 1 punto, las que quedan bajan unos 5 kg. Todo va de 5 en 5 kg porque tus discos más chicos son de 2.5. En sentadilla, una serie en la que te desarmas no cuenta.<br><br>
+Los kilos son una guía y manda el RPE. Anota el peso y el RPE de tu top set (el single desde la semana 5): con eso se estima tu 1RM del día y las backoffs salen de ahí (más duro de lo previsto, bajan; más fácil, suben). Si la última backoff pasa el RPE máximo por 1 punto, las que quedan bajan unos 5 kg. Todo va de 5 en 5 kg porque tus discos más chicos son de 2.5. En sentadilla, una serie en la que te desarmas no cuenta.<br><br>
 Con la hipertrofia: baja un tercio las series de piernas y pecho durante el bloque, sobre todo desde la semana 5.</small></details>`}
 function fzDone(d,n){const k=n.toLowerCase();return S.fz.log.filter(e=>e.d===d&&e.ex.toLowerCase()===k).sort((a,b)=>a.id-b.id).map((e,i)=>(e.q==null&&(e.q=i),e))}
 function fzTick(d,j,q,fromEd){const x=fzDay(fzW,fzD)[j];if(!x)return;const s=fzRows(x)[q],ek=d+"|"+j+"|"+q,e=fzDone(d,x.n).find(z=>z.q===q);
