@@ -383,7 +383,7 @@ function fzDay(w,di){if(w<0||w>10)return[];const out=[],cmp=k=>{const c=FZC[w].m
 vr=k=>{const b=FZV[k].find(x=>w>=x[0]&&w<=x[1]);if(!b)return null;const s=b[4][w-b[0]]||b[4][b[4].length-1];return{n:b[2],k,v:"var",cue:b[3],st:[[s[0],s[1],fzKg(k,s[2]),b[5]]]}};
 if(w===10){if(di===0)out.push(cmp("sq"));if(di===1)out.push(cmp("bp"));if(di===2)out.push({n:fzNm("dl"),k:"dl",v:"comp",cue:"Solo para mantener el patrón: rápido y sin esfuerzo. Si te sientes cansado, sáltalo.",st:[[2,2,fzKg("dl",.65),"5"]]});
 if(di===4)["sq","bp"].forEach(k=>out.push({n:fzNm(k),k,v:"comp",cue:"Activación opcional, muy ligera. Si prefieres descansar, descansa.",st:[[2,2,fzKg(k,.6),"4-5"]]}));
-if(di===5)["sq","bp","dl"].forEach(k=>out.push({n:fzNm(k),k,v:"meet",cue:"Primer intento seguro (lo harías por 3), segundo firme, tercero según cómo salió el segundo.",st:[[1,1,fr25(fzMx(k)*.91),"Intento 1"],[1,1,fr25(fzMx(k)*.96),"Intento 2"],[1,1,fr25(fzMx(k)*1.01),"Intento 3"]]}));return out}
+if(di===5)["sq","bp","dl"].forEach(k=>out.push({n:fzNm(k),k,v:"meet",cue:"Primer intento seguro (lo harías por 3), segundo firme, tercero según cómo salió el segundo.",st:fzAtt(k).map((g,i)=>[1,1,g,"Intento "+(i+1)])}));return out}
 if(di===0)out.push(cmp("sq"));if(di===1)out.push(cmp("bp"));if(di===2)out.push(cmp("dl"));if(di===4){const a=vr("sq"),b=vr("dl");a&&out.push(a);b&&out.push(b)}if(di===5){const a=vr("bp");a&&out.push(a)}return out}
 const fzTxt=s=>`${s[0]}×${s[1]} · ${s[2]} kg · ${/Intento/.test(s[3])?s[3]:"RPE "+s[3]}${s[4]?(s[1]>1?" (top set)":" (single pesado)"):""}`;
 let fzW=null,fzD=null,fzV="hoy",fzEd={},fzI={};
@@ -442,28 +442,32 @@ if(m>c){const P=b0>0?fzTop(x,lg):null;let st=null,o=0;x.st.forEach(s=>{if(b0>=o&
 for(let q=b0;q<b0+m;q++){if(lg.some(e=>e.q===q))continue;const pv=lg.filter(e=>e.q>=1&&e.q<q).sort((a,b)=>a.q-b.q).pop(),hard=P&&pv&&(pv.f||pv.rpe>=P.cap+1),kg=P?(hard?Math.min(fr5d(P.kg*.95),P.kg-5):P.kg):st[2];fzLog(d,j,q,kg,st[1],P?P.cap:fzRpe(st))}
 if(typeof rtStart==="function")rtStart(P?180:150);if(navigator.vibrate)navigator.vibrate(15)}save();rFz()}
 function fzLastRpe(d,j,v){const x=fzDay(fzW,fzD)[j];if(!x)return;const l=fzDone(d,x.n).filter(e=>e.q>=1).sort((a,b)=>a.q-b.q).pop();if(!l)return;if(v==="F"){l.rpe=10;l.f=1}else if(v){l.rpe=+v;delete l.f}save();rFz()}
-// Progreso de Fuerza: lo estimado al inicio del bloque frente a lo real.
-// FZM0 son las marcas del 17-dic con las que se armó el plan: no cambian aunque Prince actualice S.fz.mx.
-const FZM0={sq:165,bp:117.5,dl:195,dlc:185},FPW=[1,2,3,5,6,7,8,9];
+// Progreso de Fuerza: el camino hacia la meta que pone Prince (S.fz.goal, tercer intento) frente a lo real.
+// La meta no cambia los kilos de entreno (salen de S.fz.mx) ni la proyección (sale solo de lo registrado).
+const FZG0={sq:180,bp:125,dl:205,dlc:185},FPW=[1,2,3,5,6,7,8,9],FPT=.035;
 let fpK="sq",fpS={};
-const fpM0=k=>FZM0[k==="dl"&&S.fz.dls==="conv"?"dlc":k],fpGoal=k=>fr5(fpM0(k)*1.01);
-// Top set previsto de la semana (lo..hi = rango de RPE) y 1RM que se estimó para entonces: recta desde el que supone la top set
-// de la semana 1 hasta la meta. Cumplir el plan cae a menos de un 3,5% de la recta (los pesos van de 5 en 5), por eso FPT.
-const FPT=.035,fpTop=(k,w)=>{const s=FZC[w][0],n=s[3].split("-").map(Number);return{kg:fr5(fpM0(k)*(k==="dl"&&w===9?.92:s[2])),reps:s[1],rpe:s[3],lo:n[0],hi:n[n.length-1]}};
-function fpPlan(k,w){const t=fpTop(k,1),a=fzE1({kg:t.kg,reps:t.reps,rpe:fzRm(t.rpe)});return Object.assign(fpTop(k,w),{v:a+(fpGoal(k)-a)*(w-1)/9})}
+const fzKy=k=>k==="dl"&&S.fz.dls==="conv"?"dlc":k,fpGoal=k=>{const g=S.fz.goal&&+S.fz.goal[fzKy(k)];return g>0?g:FZG0[fzKy(k)]};
+function fpSetG(k,v){const n=parseFloat(String(v).replace(",","."));if(!(n>20&&n<500)){rFz();return}S.fz.goal=Object.assign({},S.fz.goal,{[fzKy(k)]:n});save();rFz();toast("Meta guardada: "+String(n).replace(".",",")+" kg")}
+// Intentos: el tercero es la meta; el primero y el segundo, 90% y 95%.
+const fzAtt=k=>{const g=fpGoal(k);return[fr5(g*.9),fr5(g*.95),g]};
+// Lo que marca una top set hecha como pide el plan, en % del 1RM del día de la toma: sube de 95% (sem. 1) a 101%.
+const fpSh=w=>(.95+.06*(w-1)/9)/1.01;
+const fpTop=(k,w)=>{const s=FZC[w][0],n=s[3].split("-").map(Number);return{kg:fzKg(k,k==="dl"&&w===9?.92:s[2]),reps:s[1],rpe:s[3],lo:n[0],hi:n[n.length-1]}};
 const fpDr=x=>x.r.rpe>x.p.hi?x.r.rpe-x.p.hi:x.r.rpe<x.p.lo?x.r.rpe-x.p.lo:0;
 // Solo cuenta la top set: en las backoffs el RPE se rellena solo y no mide nada.
 function fpReal(k,w){const L=S.fz.log.filter(e=>e.k===k&&e.w===w&&e.v==="comp"&&!(e.q>0)&&(k!=="dl"||e.ex===fzDL()));let b=null;L.forEach(e=>{let v=fzE1(e);if(!v)return;if(e.f)v=e.kg*(1+(e.reps-1)/30)*.97;if(!b||v>b.v)b={kg:e.kg,reps:e.reps,rpe:e.rpe,f:e.f,v}});return b}
 const fpMeet=k=>{const a=S.fz.log.filter(e=>e.k===k&&e.v==="meet"&&(k!=="dl"||e.ex===fzDL())).map(e=>e.kg);return a.length?Math.max(...a):null};
-// Hacia dónde va: la meta por la diferencia media con el plan de las 3 últimas semanas medidas (la más reciente pesa más).
-function fpData(k){const P=FPW.map(w=>({w,p:fpPlan(k,w),r:fpReal(k,w)})),R=P.filter(x=>x.r),g=fpGoal(k),m=fpMeet(k);if(!R.length)return{k,P,R,g,m,pj:null};
-const l=R.slice(-3);let a=0,b=0;l.forEach((x,i)=>{a+=(i+1)*x.r.v/x.p.v;b+=i+1});const q=a/b;return{k,P,R,g,m,q,pj:g*q,now:R[R.length-1].r.v,er:g*q*(R.length<3?.05:.03)}}
-const fpSt=q=>q==null?["mu","Sin datos"]:q>=1+FPT?["ok","▲ Por encima"]:q>1-FPT?["ok","● En el plan"]:["wa","▼ Por debajo"];
-const fpN=x=>Math.round(x),fpSg=x=>(x>0?"+":x<0?"−":"")+String(Math.abs(x)).replace(".",",");
+// v = recta desde tu primera top set (o tu marca, si aún no hay) hasta la meta. pj = media de lo que anuncian las 3 últimas
+// semanas medidas (la más reciente pesa más); no depende de la meta, así que subirla no te hace «llegar» a más.
+function fpData(k){const P=FPW.map(w=>({w,p:fpTop(k,w),r:fpReal(k,w)})),R=P.filter(x=>x.r),g=fpGoal(k),m=fpMeet(k),f=R.find(x=>!x.r.f),a=(f?f.r.v/fpSh(f.w):fzMx(k)*1.01)*fpSh(1);
+P.forEach(x=>x.p.v=a+(g-a)*(x.w-1)/9);if(!R.length)return{k,P,R,g,m,pj:null};
+const l=R.slice(-3);let t=0,b=0;l.forEach((x,i)=>{t+=(i+1)*x.r.v/fpSh(x.w);b+=i+1});const pj=t/b;return{k,P,R,g,m,pj,q:pj/g,now:R[R.length-1].r.v,er:pj*(R.length<3?.05:.03)}}
+const fpSt=(v,g)=>v==null?["mu","Sin datos"]:v>=g*(1+FPT)?["ok","▲ Por encima"]:v>g*(1-FPT)?["ok","● En camino"]:["wa","▼ Faltan "+fpN(g-v)+" kg"];
+const fpN=x=>Math.round(x),fpC=x=>String(x).replace(".",","),fpSg=x=>(x>0?"+":x<0?"−":"")+String(Math.abs(x)).replace(".",",");
 function fpChart(d){const W=340,H=206,L=34,R=14,T=12,B=26,cw=Math.min(10,fzWk(today)),sw=fpS[d.k],X=w=>L+8+(w-1)/9*(W-L-R-16);
 const v=d.P.map(x=>x.p.v).concat(d.R.map(x=>x.r.v),d.g);if(d.m)v.push(d.m);else if(d.pj)v.push(d.pj-d.er,d.pj+d.er);
 const mn=Math.min(...v),mx=Math.max(...v),st=mx-mn>45?20:mx-mn>18?10:5,lo=Math.floor((mn-1)/st)*st,hi=Math.ceil((mx+1)/st)*st,Y=u=>T+(hi-u)/(hi-lo)*(H-T-B),pt=a=>a.map(z=>X(z[0]).toFixed(1)+","+Y(z[1]).toFixed(1)).join(" ");
-let h=`<svg class="fpc" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(fzNm(d.k))}: 1RM estimado en el plan y real por semana. Los valores están en la tabla.">`;
+let h=`<svg class="fpc" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(fzNm(d.k))}: camino a la meta y 1RM real por semana. Los valores están en la tabla.">`;
 for(let u=lo;u<=hi;u+=st)h+=`<line class="gl" x1="${L}" x2="${W-R}" y1="${Y(u)}" y2="${Y(u)}"/><text x="${L-6}" y="${Y(u)+4}" text-anchor="end">${u}</text>`;
 if(sw)h+=`<line class="sel" x1="${X(sw)}" x2="${X(sw)}" y1="${T}" y2="${H-B}"/>`;
 h+=fpAx(X,H-7,cw)+`<polyline class="pl" points="${pt(d.P.map(x=>[x.w,x.p.v]).concat([[10,d.g]]))}"/>`;
@@ -483,38 +487,38 @@ const l=d.R[d.R.length-1];if(l){const t=fpDr(l),y=Math.abs(t)*q;h+=`<text x="${X
 return h+fpHit(X,H)+`</svg>`}
 function fpWeek(d,w){const c=wc(fzDate(w,0)),bits=[];if(c.r!=null)bits.push(["Recuperación",Math.round(c.r)+" de 100"]);if(c.h!=null)bits.push(["Sueño",c.h.toFixed(1).replace(".",",")+" h por noche"]);const rec=bits.map(z=>`<div class="row"><span>${z[0]}</span><b>${z[1]}</b></div>`).join("");
 let h=`<b>${w===10?"Toma de marcas":"Semana "+w}</b><small style="margin:0 0 4px">${esc(fzPh(w)[2])}</small>`;
-if(w===10)return h+`<div class="row"><span>Meta del plan</span><b>${d.g} kg</b></div>${d.m?`<div class="row"><span>Tu marca</span><b>${d.m} kg</b></div>`:d.pj?`<div class="row"><span>A este ritmo</span><b>${fpN(d.pj-d.er)} a ${fpN(d.pj+d.er)} kg</b></div>`:""}`+rec;
+if(w===10)return h+`<div class="row"><span>Tus intentos</span><b>${fzAtt(d.k).map(fpC).join(" / ")} kg</b></div>${d.m?`<div class="row"><span>Tu marca</span><b>${d.m} kg</b></div>`:d.pj?`<div class="row"><span>A este ritmo</span><b>${fpN(d.pj-d.er)} a ${fpN(d.pj+d.er)} kg</b></div>`:""}`+rec;
 if(w===4)return h+`<small>Descarga: los pesos son suaves a propósito, así que no se mide el 1RM.</small>`+rec;
 const x=d.P.find(z=>z.w===w),p=x.p,r=x.r,f=z=>`${z.kg} kg × ${z.reps} · RPE ${String(z.rpe).replace(/\./g,",").replace("-"," a ")}`;
-h+=`<div class="row"><span>Plan inicial</span><b>${f(p)}</b></div>`;if(!r)return h+`<div class="row"><span>Hiciste</span><b style="color:var(--mut)">Sin registrar</b></div>`+rec;
+if(!r)return h+`<div class="row"><span>Plan</span><b>${f(p)}</b></div><div class="row"><span>Hiciste</span><b style="color:var(--mut)">Sin registrar</b></div>`+rec;h+=`<div class="row"><span>RPE previsto</span><b>${p.rpe.replace(/\./g,",").replace("-"," a ")}</b></div>`;
 const q=r.v/p.v,df=fpN(r.v)-fpN(p.v),low=c.r!=null&&c.r<55;
 const hd=fpDr(x)>=1,i=d.R.indexOf(x),pv=i>0?d.R[i-1]:null;let m;
 if(r.f)m="No salió. "+(low?"Llegaste con la recuperación baja: prioriza dormir antes de tocar tus marcas.":"Repite con menos peso antes de volver a subir.");
-else if(q<=1-FPT)m=low?"Llegaste con la recuperación baja: puede ser cansancio y no falta de fuerza.":pv&&pv.r.v/pv.p.v<=1-FPT?"Van dos seguidas por debajo: baja tu marca en Plan para no llegar quemado.":"Una sola semana por debajo no cambia el plan. Mira la siguiente.";
-else if(q>=1+FPT)m=pv&&pv.r.v/pv.p.v>=1+FPT?"Van dos seguidas por encima: puedes subir tu marca en Plan.":"Buen día. Si se repite, puedes subir tu marca en Plan.";else if(hd)m="Los kilos van en el plan, pero te costó más de lo previsto. No subas tu marca todavía.";else m="Vas como se estimó. Sigue el plan.";
-return h+`<div class="row"><span>Hiciste</span><b>${r.f?r.kg+" kg × "+r.reps+" · fallé":f(r)}</b></div><div class="row"><span>1RM estimado</span><b>${fpN(r.v)} kg <span style="color:var(--mut);font-weight:600">de ${fpN(p.v)} (${df?fpSg(df):"igual"})</span></b></div>${rec}<div class="fzm ${q<=1-FPT||r.f||hd&&q<1+FPT?"wa":"ok"}">${m}</div>`}
+else if(q<=1-FPT)m=low?"Llegaste con la recuperación baja: puede ser cansancio y no falta de fuerza.":pv&&pv.r.v/pv.p.v<=1-FPT?"Van dos seguidas por debajo del camino a tu meta. Si sigue así, ajusta la meta.":"Por debajo del camino a tu meta. Mira la semana siguiente.";
+else if(hd)m="Vas en camino, pero te costó más de lo previsto. No subas tu marca todavía.";else if(q>=1+FPT)m="Por encima del camino a tu meta.";else m="Vas en camino a tu meta.";
+return h+`<div class="row"><span>Hiciste</span><b>${r.f?r.kg+" kg × "+r.reps+" · fallé":f(r)}</b></div><div class="row"><span>1RM estimado</span><b>${fpN(r.v)} kg <span style="color:var(--mut);font-weight:600">de ${fpN(p.v)} (${df?fpSg(df):"igual"})</span></b></div>${rec}<div class="fzm ${q<=1-FPT||r.f||hd?"wa":"ok"}">${m}</div>`}
 function fpH(){const A=["sq","bp","dl"].map(fpData),d=A.find(x=>x.k===fpK),G=A.reduce((t,x)=>t+x.g,0),ok=A.every(x=>x.pj||x.m),pr=x=>x.m||x.pj,cw=Math.min(10,Math.max(1,fzWk(today)));
 if(!fpS[fpK])fpS[fpK]=d.m?10:d.R.length?d.R[d.R.length-1].w:cw;const done=A.every(x=>x.m),K=(c,t)=>`<span><svg viewBox="0 0 22 10" class="fpc" style="width:22px"><line class="${c}" x1="1" x2="21" y1="5" y2="5"/></svg>${t}</span>`;
-let h=`<div class="card" style="margin-top:12px"><small style="margin:0">${done?"Tu total":"Total al que vas para el 27 de febrero"}</small><div class="fzk" style="font-variant-numeric:normal">${ok?(done?"":"≈ ")+fpN(A.reduce((t,x)=>t+pr(x),0))+" kg":"–"}<small>meta ${G}</small></div>${ok?"":`<small>Aparece cuando registres la top set de los tres básicos.</small>`}
-<div style="margin:8px -6px 0">${A.map(x=>{const s=fpSt(x.m?x.m/x.g:x.q);return `<button class="fpr${x.k===fpK?" on":""}" aria-pressed="${x.k===fpK}" onclick="fpK='${x.k}';rFz()"><span><b>${esc(fzNm(x.k))}</b><small>${x.m?"Hiciste "+String(x.m).replace(".",","):x.pj?"Vas hacia "+fpN(x.pj):"Sin registrar"} · meta ${x.g} kg</small></span><span class="fpv ${s[0]}">${s[1]}</span></button>`}).join("")}</div></div>`;
-h+=`<h2>${esc(fzNm(fpK))}</h2><div class="card"><div class="fpt"><div><small>Última medida</small><b>${d.now?fpN(d.now)+" kg":"–"}</b></div><div><small>${d.m?"Tu marca":"Vas hacia"}</small><b>${d.m?String(d.m).replace(".",",")+" kg":d.pj?fpN(d.pj)+" kg":"–"}</b>${d.pj&&!d.m?`<small>${fpN(d.pj-d.er)} a ${fpN(d.pj+d.er)}</small>`:""}</div><div><small>Meta inicial</small><b>${d.g} kg</b></div></div>
-${fpChart(d)}<div class="fpl">${K("pl","Estimado al inicio")}${K("re","Real")}${d.m?"":K("pj","A este ritmo")}</div>${d.R.length&&d.R.length<3&&!d.m?`<small style="margin-top:6px">Con ${d.R.length===1?"una semana medida":"dos semanas medidas"} es solo una primera idea.</small>`:""}
+let h=`<div class="card" style="margin-top:12px"><small style="margin:0">${done?"Tu total":"Total al que vas para el 27 de febrero"}</small><div class="fzk" style="font-variant-numeric:normal">${ok?(done?"":"≈ ")+fpN(A.reduce((t,x)=>t+pr(x),0))+" kg":"–"}<small>meta ${fpC(G)}</small></div>${ok?"":`<small>Aparece cuando registres la top set de los tres básicos.</small>`}
+<div style="margin:8px -6px 0">${A.map(x=>{const s=x.m?x.m>=x.g?["ok","✓ Cumplida"]:["wa","▼ Faltaron "+fpC(x.g-x.m)+" kg"]:fpSt(x.pj,x.g);return `<button class="fpr${x.k===fpK?" on":""}" aria-pressed="${x.k===fpK}" onclick="fpK='${x.k}';rFz()"><span><b>${esc(fzNm(x.k))}</b><small>${x.m?"Hiciste "+fpC(x.m):x.pj?"Vas hacia "+fpN(x.pj):"Sin registrar"} · meta ${fpC(x.g)} kg</small></span><span class="fpv ${s[0]}">${s[1]}</span></button>`}).join("")}</div></div>`;
+h+=`<h2>${esc(fzNm(fpK))}</h2><div class="card"><div class="fpt"><div><small>Última medida</small><b>${d.now?fpN(d.now)+" kg":"–"}</b></div><div><small>${d.m?"Tu marca":"Vas hacia"}</small><b>${d.m?String(d.m).replace(".",",")+" kg":d.pj?fpN(d.pj)+" kg":"–"}</b>${d.pj&&!d.m?`<small>${fpN(d.pj-d.er)} a ${fpN(d.pj+d.er)}</small>`:""}</div><label style="width:92px">Tu meta (kg)<input type="number" inputmode="decimal" step="2.5" value="${d.g}" onchange="fpSetG('${fpK}',this.value)" style="font-weight:800;padding:7px 10px"></label></div>
+${fpChart(d)}<div class="fpl">${K("pl","Camino a tu meta")}${K("re","Real")}${d.m?"":K("pj","A este ritmo")}</div>${d.R.length&&d.R.length<3&&!d.m?`<small style="margin-top:6px">Con ${d.R.length===1?"una semana medida":"dos semanas medidas"} es solo una primera idea.</small>`:""}
 <div style="border-top:1px solid var(--bd);margin-top:12px;padding-top:10px"><b>Cómo lo sentiste</b><small style="margin:0">RPE frente al previsto: arriba, más duro; abajo, más fácil.</small>${d.R.length?fpFeel(d):`<small style="margin-top:6px">Aparece con tu primera top set.</small>`}</div></div>
 <div class="card" style="margin-top:10px" aria-live="polite">${fpWeek(d,fpS[fpK])}<small style="margin-top:8px">Toca otra semana en el gráfico para verla.</small></div>
-<details class="card" style="margin-top:10px"><summary style="padding:4px 0">Tabla por semanas</summary><table><tr><th>Sem.</th><th>Estimado</th><th>Real</th><th>Dif.</th><th>RPE plan</th><th>RPE real</th></tr>${d.P.map(x=>`<tr><td>${x.w}</td><td>${fpN(x.p.v)}</td><td>${x.r?fpN(x.r.v):"–"}</td><td>${x.r?fpSg(fpN(x.r.v)-fpN(x.p.v))||0:"–"}</td><td>${x.p.rpe.replace(/\./g,",")}</td><td>${x.r?x.r.f?"Fallé":String(x.r.rpe).replace(".",","):"–"}</td></tr>`).join("")}<tr><td>Toma</td><td>${d.g}</td><td>${d.m||"–"}</td><td>${d.m?fpSg(d.m-d.g)||0:"–"}</td><td>–</td><td>–</td></tr></table></details>
-<details class="card" style="margin-top:10px"><summary style="padding:4px 0">¿Cómo se calcula?</summary><small>El 1RM estimado sale del peso, las reps y el RPE de tu top set. La línea estimada va desde el 1RM que supone tu primera semana hasta el tercer intento del plan inicial (marcas de ${["sq","bp","dl"].map(k=>String(fpM0(k)).replace(".",",")).join(" / ")} kg), y no cambia aunque actualices tus marcas. Hasta un 3,5% de diferencia es normal: cuenta como «En el plan».<br><br>«A este ritmo» aplica a la meta tu diferencia media con el plan en las 3 últimas semanas medidas. Es una estimación, no una promesa: depende de que anotes el RPE con honestidad. La descarga no se mide.</small></details>`;return h}
-function fzPlanH(){const A=k=>[.91,.96,1.01].map(p=>fr25(fzMx(k)*p)).join(" / ");
-return `<h2>Tus marcas</h2><div class="card"><div class="g">
+<details class="card" style="margin-top:10px"><summary style="padding:4px 0">Tabla por semanas</summary><table><tr><th>Sem.</th><th>Meta</th><th>Real</th><th>Dif.</th><th>RPE plan</th><th>RPE real</th></tr>${d.P.map(x=>`<tr><td>${x.w}</td><td>${fpN(x.p.v)}</td><td>${x.r?fpN(x.r.v):"–"}</td><td>${x.r?fpSg(fpN(x.r.v)-fpN(x.p.v))||0:"–"}</td><td>${x.p.rpe.replace(/\./g,",")}</td><td>${x.r?x.r.f?"Fallé":String(x.r.rpe).replace(".",","):"–"}</td></tr>`).join("")}<tr><td>Toma</td><td>${fpC(d.g)}</td><td>${d.m?fpC(d.m):"–"}</td><td>${d.m?fpSg(d.m-d.g)||0:"–"}</td><td>–</td><td>–</td></tr></table></details>
+<details class="card" style="margin-top:10px"><summary style="padding:4px 0">¿Cómo se calcula?</summary><small>El 1RM estimado sale del peso, las reps y el RPE de tu top set.<br><br>«Camino a tu meta» va de tu primera top set registrada a la meta que escribes, y se mueve cuando la cambias. Hasta un 3,5% de diferencia es normal: cuenta como «En camino».<br><br>«A este ritmo» sale solo de tus 3 últimas semanas medidas, no de la meta. Es una estimación: depende de que anotes bien el RPE. La descarga no se mide.</small></details>`;return h}
+function fzPlanH(){const A=k=>fzAtt(k).map(fpC).join(" / ");
+return `<h2>Tus marcas de hoy</h2><div class="card"><div class="g">
 <label>Sentadilla<input type="number" inputmode="decimal" step="2.5" value="${S.fz.mx.sq}" onchange="fzSet('sq',this.value)"></label><label>Banca<input type="number" inputmode="decimal" step="2.5" value="${S.fz.mx.bp}" onchange="fzSet('bp',this.value)"></label>
 <label>Peso muerto<input type="number" inputmode="decimal" step="2.5" value="${fzMx("dl")}" onchange="fzSet('${S.fz.dls==="conv"?"dlc":"dl"}',this.value)"></label><label>Estilo<select onchange="S.fz.dls=this.value;save();rFz()"><option value="sumo"${S.fz.dls!=="conv"?" selected":""}>Sumo</option><option value="conv"${S.fz.dls==="conv"?" selected":""}>Convencional</option></select></label></div>
-<small style="margin-top:8px">Los kilos del plan salen de aquí.</small></div>
-<h2>Intentos del 27 de febrero</h2><div class="card">${["sq","bp","dl"].map(k=>`<div class="row"><span>${esc(fzNm(k))}</span><b>${A(k)} kg</b></div>`).join("")}</div>
+<small style="margin-top:8px">Los kilos de entreno salen de aquí, no de tu meta.</small></div>
+<h2>Tu meta del 27 de febrero</h2><div class="card"><div class="g" style="grid-template-columns:repeat(3,1fr)">${[["sq","Sentadilla"],["bp","Banca"],["dl","P. muerto"]].map(z=>`<label>${z[1]}<input type="number" inputmode="decimal" step="2.5" value="${fpGoal(z[0])}" onchange="fpSetG('${z[0]}',this.value)"></label>`).join("")}</div><small style="margin-top:8px">Es tu tercer intento. Cámbiala cuando quieras: el gráfico la sigue.</small></div>
+<h2>Intentos</h2><div class="card">${["sq","bp","dl"].map(k=>`<div class="row"><span>${esc(fzNm(k))}</span><b>${A(k)} kg</b></div>`).join("")}</div>
 <h2>Las 10 semanas</h2><div class="card">${FZPH.slice(1).map((p,i)=>`<div class="row"><span><i class="dt" style="background:${FZPC[i+1]}"></i>${p[0]===p[1]?"Semana "+p[0]:"Semanas "+p[0]+"-"+p[1]}: <b>${esc(p[2])}</b><small>${esc(p[3])}</small></span></div>`).join("")}</div>
 <details class="card" style="margin-top:12px"><summary style="padding:4px 0">¿Por qué está armado así?</summary><small>
 Cada básico va 2 veces por semana: lunes sentadilla, martes banca y miércoles peso muerto pesados; viernes y sábado, las variantes.<br><br>
 Las variantes atacan tus puntos débiles: banca con bajada lenta y pausa larga, sentadilla con tempo y pausa en el hoyo, peso muerto con déficit y pausa bajo la rodilla.<br><br>
-Los kilos son una guía y manda el RPE. Anota el peso y el RPE de tu top set (el single desde la semana 5): con eso se estima tu 1RM del día y las backoffs salen de ahí (más duro de lo previsto, bajan; más fácil, suben). Si la última backoff pasa el RPE máximo por 1 punto, las que quedan bajan unos 5 kg. Todo va de 5 en 5 kg porque tus discos más chicos son de 2.5. En sentadilla, una serie en la que te desarmas no cuenta.<br><br>
-Con la hipertrofia: baja un tercio las series de piernas y pecho durante el bloque, sobre todo desde la semana 5.</small></details>`}
+Los kilos son una guía y manda el RPE. Anota el peso y el RPE de tu top set (el single desde la semana 5): con eso se estima tu 1RM del día y las backoffs salen de ahí (más duro de lo previsto, bajan; más fácil, suben). Si la última backoff pasa el RPE máximo por 1 punto, las que quedan bajan unos 5 kg. Todo va de 5 en 5 kg porque tus discos más chicos son de 2.5. En sentadilla, una serie en la que te desarmas no cuenta.</small></details>`}
 function fzDone(d,n){const k=n.toLowerCase();return S.fz.log.filter(e=>e.d===d&&e.ex.toLowerCase()===k).sort((a,b)=>a.id-b.id).map((e,i)=>(e.q==null&&(e.q=i),e))}
 function fzTick(d,j,q,fromEd){const x=fzDay(fzW,fzD)[j];if(!x)return;const s=fzRows(x)[q],ek=d+"|"+j+"|"+q,e=fzDone(d,x.n).find(z=>z.q===q);
 if(e){S.tomb=(S.tomb||[]).concat(e.id).slice(-500);S.fz.log=S.fz.log.filter(z=>z.id!==e.id);save();rFz();return}
@@ -661,7 +665,7 @@ if(T.X.length)L.push("1RM estimado vs. la última vez (4 semanas): "+T.X.map(x=>
 const m=add(s,1),ses=S.log.filter(x=>x.w===m&&!x.wu).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.id-b.id),by={};ses.forEach(x=>{const k=x.d+" "+x.ex;(by[k]=by[k]||[]).push(x)});
 if(ses.length){L.push("Series de la semana (kg×reps @RPE):");Object.keys(by).forEach(k=>L.push(`- ${k}: `+by[k].map(x=>(x.sets>1?x.sets+"×(":"")+x.kg+"×"+x.reps+"@"+x.rpe+(x.sets>1?")":"")).join(", ")))}
 const fk=Object.keys(T.fb);if(fk.length)L.push("Bloque de fuerza aparte (SBD, toma de marcas el 27 feb): "+fk.map(k=>`${FZL[k]?fzNm(k):k} mejor ${T.fb[k].x.kg}×${T.fb[k].x.reps}@${T.fb[k].x.rpe}`).join("; "));
-const fpT=["sq","bp","dl"].map(fpData).filter(x=>x.R.length);if(fpT.length)L.push("Fuerza estimada al inicio frente a la real (1RM por semana del bloque): "+fpT.map(x=>`${fzNm(x.k)} ${x.R.map(z=>`S${z.w} plan ${fpN(z.p.v)} real ${fpN(z.r.v)}`).join(", ")}; meta ${x.g}, a este ritmo ${fpN(x.pj)} ±${fpN(x.er)}`).join(" | "));
+const fpT=["sq","bp","dl"].map(fpData).filter(x=>x.R.length);if(fpT.length)L.push("Fuerza, camino a su meta frente a lo real (1RM por semana del bloque): "+fpT.map(x=>`${fzNm(x.k)} ${x.R.map(z=>`S${z.w} camino ${fpN(z.p.v)} real ${fpN(z.r.v)}`).join(", ")}; meta ${x.g}, a este ritmo ${fpN(x.pj)} ±${fpN(x.er)}`).join(" | "));
 L.push(`\nRECUPERACIÓN: sueño medio ${T.sl!=null?T.sl.toFixed(1)+" h":"sin datos"} (${T.sn} noches, ${T.s6} con menos de 6.5 h).`);
 return L.join("\n")}
 const ANSYS=`Eres el entrenador personal dentro de la app «Mi entrenamiento». El usuario es un hombre que dejó el powerlifting y ahora hace hipertrofia por bloques y mesociclos; sus prioridades son brazos, deltoides, glúteos e isquios, luego pecho y espalda. Mantiene aparte un bloque de fuerza SBD.
